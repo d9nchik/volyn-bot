@@ -26,7 +26,12 @@ def get(url):
 
 
 def api(path):
-    return json.loads(get(BASE + '/api/' + path))['hydra:member']
+    records = json.loads(get(BASE + '/api/' + path))
+    if isinstance(records, dict):
+        records = records.get('hydra:member')
+    if not isinstance(records, list):
+        raise ValueError('Unexpected API collection format')
+    return records
 
 
 def intervals(slots):

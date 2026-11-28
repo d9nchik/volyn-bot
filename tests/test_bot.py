@@ -1,6 +1,8 @@
 import io
+import json
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 from datetime import datetime
 from PIL import Image
 import bot
@@ -8,6 +10,17 @@ import bot
 FIXTURE = Path(__file__).parent / 'fixtures/2026-11-24.png'
 
 class BotTests(unittest.TestCase):
+    def test_api_accepts_json_and_hydra_collections(self):
+        records = [{'value': '/media/graph.png'}]
+        for response, expected in ((records, records), ({'hydra:member': records}, records), ([], [])):
+            with self.subTest(response=response), patch.object(bot, 'get', return_value=json.dumps(response)):
+                self.assertEqual(bot.api('options'), expected)
+
+    def test_api_rejects_unexpected_collection_format(self):
+        with patch.object(bot, 'get', return_value='{"error": "unavailable"}'):
+            with self.assertRaisesRegex(ValueError, 'Unexpected API collection format'):
+                bot.api('options')
+
     def test_real_graph_31(self):
         self.assertEqual(bot.parse_png(FIXTURE.read_bytes()), [[480, 660]])
 

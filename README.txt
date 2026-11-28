@@ -8,6 +8,42 @@ Telegram-бот «Світло Волинь · 3.1»
 Репозиторій: https://github.com/d9nchik/volyn-bot
 Запуски: https://github.com/d9nchik/volyn-bot/actions
 
+Деплой у Coolify
+1. Після push у main workflow Publish production image запускає тести та
+   публікує ghcr.io/d9nchik/volyn-bot:prod і тег з повним SHA коміту. Образ
+   підтримує linux/amd64 і linux/arm64. Для першої публікації залиште
+   змінну Actions COOLIFY_AUTO_DEPLOY незаданою.
+2. У Coolify створіть ресурс Docker Image на сервері localhost. Вкажіть
+   ghcr.io/d9nchik/volyn-bot як назву образу та prod як тег. Установіть
+   внутрішній порт 8080. Домен і мапінг порту на хості для бота не потрібні.
+   Образ перевіряє стан процесу через GET /healthz на цьому порту.
+3. У Environment Variables задайте TELEGRAM_BOT_TOKEN і TELEGRAM_CHAT_ID для
+   запуску контейнера. У Persistent Storage додайте іменований Volume з
+   шляхом /app/.state у контейнері. Стан графіків і нагадувань зберігається
+   у state.json. Якщо переносите наявний файл стану, дайте UID/GID 10001
+   права на запис у том і дайте користувачу контейнера доступ до файла.
+4. Якщо пакет GHCR приватний, увійдіть на сервері до ghcr.io від імені
+   користувача, під яким Coolify виконує Docker-команди. Використайте GitHub
+   PAT classic із read:packages від акаунта з доступом на читання пакета:
+   docker login ghcr.io --username GITHUB_USERNAME
+   Введіть PAT у запит пароля. Або налаштуйте облікові дані реєстру через
+   Coolify, якщо ця опція доступна для сервера.
+5. Перед натисканням Deploy вимкніть workflow Check Volyn 3.1, щоб старий
+   планувальник не дублював сповіщення. Контейнер перевірить графік одразу
+   після запуску, а далі о 7, 22, 37 та 52 хвилинах кожної години (UTC).
+   Якщо том порожній, бот може повторно надіслати поточний графік.
+6. Після першого ручного деплою увімкніть API Access у Settings → Advanced,
+   якщо його вимкнено. Скопіюйте повний HTTPS Deploy Webhook URL ресурсу
+   до Actions Secret COOLIFY_DEPLOY_WEBHOOK. Додайте токен API з
+   правом Deploy як Actions Secret COOLIFY_DEPLOY_TOKEN. У Settings →
+   Secrets and variables → Actions → Variables встановіть
+   COOLIFY_AUTO_DEPLOY=true. Після успішної публікації workflow надішле
+   POST. Результат запуску контейнера дивіться в Coolify → Deployments.
+
+Для відкату вимкніть COOLIFY_AUTO_DEPLOY, змініть тег образу в Coolify на
+повний SHA потрібної версії та натисніть Deploy. Поверніть тег prod, коли
+захочете знову отримувати актуальний реліз.
+
 Як працює
 - Кожні 15 хвилин перевіряє графіки на сьогодні й завтра через публічний API.
 - Зіставляє зображення із записом архіву, щоб підтвердити дату графіка.

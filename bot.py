@@ -149,18 +149,8 @@ def run(now, current, state, deliver=send):
     state['reminded'] = [k for k in reminded if k[:10] >= cutoff]
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--dry-run', action='store_true')
-    parser.add_argument('--image', help='Перевірити локальний PNG без доступу до мережі та Telegram')
-    args = parser.parse_args()
-    if args.image:
-        print(describe(parse_png(Path(args.image).read_bytes())))
-        return
+def check():
     now = datetime.now(TZ)
-    if args.dry_run:
-        print(json.dumps(schedules(now), ensure_ascii=False, indent=2))
-        return
     state = json.loads(STATE.read_text()) if STATE.exists() else {}
     status = 0
     try:
@@ -181,8 +171,24 @@ def main():
         print('Помилка перевірки або надсилання; неперевірений графік не надіслано.', file=sys.stderr)
     finally:
         STATE.parent.mkdir(exist_ok=True)
-        STATE.write_text(json.dumps(state, ensure_ascii=False))
-    sys.exit(status)
+        pending = STATE.with_suffix('.tmp')
+        pending.write_text(json.dumps(state, ensure_ascii=False))
+        pending.replace(STATE)
+    return status
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--dry-run', action='store_true')
+    parser.add_argument('--image', help='Перевірити локальний PNG без доступу до мережі та Telegram')
+    args = parser.parse_args()
+    if args.image:
+        print(describe(parse_png(Path(args.image).read_bytes())))
+        return
+    if args.dry_run:
+        print(json.dumps(schedules(datetime.now(TZ)), ensure_ascii=False, indent=2))
+        return
+    sys.exit(check())
 
 
 if __name__ == '__main__':

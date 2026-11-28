@@ -1,0 +1,84 @@
+name: Publish production image
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-production-image
+  queue: max
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: python -m pip install -r requirements.txt
+      - name: Test parser and notifications
+        run: python -m unittest discover -s tests -v
+
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set image name
+        id: image
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and publish to GHCR
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ steps.image.outputs.name }}:prod
+            ${{ steps.image.outputs.name }}:${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+
+  deploy:
+    needs: publish
+    if: vars.COOLIFY_AUTO_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Trigger Coolify deployment
+        env:
+          COOLIFY_DEPLOY_WEBHOOK: ${{ secrets.COOLIFY_DEPLOY_WEBHOOK }}
+          COOLIFY_DEPLOY_TOKEN: ${{ secrets.COOLIFY_DEPLOY_TOKEN }}
+        run: |
+          if [[ "$COOLIFY_DEPLOY_WEBHOOK" != https://* || -z "$COOLIFY_DEPLOY_TOKEN" ]]; then
+            echo '::error::Set COOLIFY_DEPLOY_WEBHOOK to the complete HTTPS URL and set COOLIFY_DEPLOY_TOKEN.'
+            exit 1
+          fi
+
+          if ! status=$(curl --disable --globoff --silent --fail --output /dev/null \
+            --write-out '%{http_code}' --proto '=https' --connect-timeout 10 --max-time 30 \
+            --request POST --header "Authorization: Bearer $COOLIFY_DEPLOY_TOKEN" \
+            --url "$COOLIFY_DEPLOY_WEBHOOK"); then
+            echo "::error::Coolify deploy request failed (HTTP ${status:-000})."
+            exit 1
+          fi
+          if [[ "$status" != 2[0-9][0-9] ]]; then
+            echo "::error::Unexpected Coolify response (HTTP $status)."
+            exit 1
+          fi
+          echo "Coolify accepted the deployment request (HTTP $status)."

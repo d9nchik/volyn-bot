@@ -34,6 +34,14 @@ class CalendarTests(unittest.TestCase):
             self.assertIn(b'DTSTART:20261124T060000Z\r\n', original)
             self.assertIn(b'DTEND:20261124T220000Z\r\n', original)
             self.assertIn('SUMMARY:Відключення світла · 3.1\r\n'.encode(), original)
+            for event in original.split(b'BEGIN:VEVENT\r\n')[1:]:
+                event = event.split(b'END:VEVENT\r\n', 1)[0]
+                self.assertEqual(event.count(b'BEGIN:VALARM\r\n'), 1)
+                self.assertIn(
+                    'BEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER:-PT30M\r\n'
+                    'DESCRIPTION:За 30 хвилин відключення світла\r\nEND:VALARM\r\n'.encode(),
+                    event,
+                )
             status, headers, body = self.request('HEAD', '/volyn-3-1.ics')
             self.assertEqual((status, headers['Content-Length'], body), (200, str(len(original)), b''))
 

@@ -135,6 +135,11 @@ def calendar_feed(snapshot):
                 f'DTEND:{calendar_time(midnight + timedelta(minutes=end))}',
                 'SUMMARY:Відключення світла · 3.1',
                 'TRANSP:TRANSPARENT',
+                'BEGIN:VALARM',
+                'ACTION:DISPLAY',
+                'TRIGGER:-PT30M',
+                'DESCRIPTION:За 30 хвилин відключення світла',
+                'END:VALARM',
                 'END:VEVENT',
             ])
     lines.append('END:VCALENDAR')

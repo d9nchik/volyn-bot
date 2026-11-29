@@ -1,6 +1,7 @@
 import io
 import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 from datetime import datetime
@@ -64,6 +65,37 @@ class BotTests(unittest.TestCase):
             bot.run(datetime(2026, 11, 24, 12, tzinfo=bot.TZ),
                     [{'date': '2026-11-24', 'spans': [], 'url': bot.BASE}], state, fail)
         self.assertNotIn('2026-11-24', state['days'])
+
+    def test_schedule_warning_requires_three_consecutive_failures(self):
+        with (
+            TemporaryDirectory() as directory,
+            patch.object(bot, 'STATE', Path(directory) / 'state.json'),
+            patch.object(bot, 'schedules', return_value=[]) as schedules,
+            patch.object(bot, 'send') as send,
+            patch('bot.sys.stderr'),
+        ):
+            schedules.side_effect = ValueError('Unverified schedule')
+            self.assertEqual([bot.check(), bot.check()], [1, 1])
+            send.assert_not_called()
+
+            schedules.side_effect = None
+            self.assertEqual(bot.check(), 0)
+            send.assert_not_called()
+
+            schedules.side_effect = ValueError('Unverified schedule')
+            self.assertEqual([bot.check(), bot.check()], [1, 1])
+            send.assert_not_called()
+            self.assertEqual(bot.check(), 1)
+            send.assert_called_once()
+            self.assertIn('Не вдалося перевірити графік 3.1', send.call_args.args[0])
+            self.assertEqual(bot.check(), 1)
+            send.assert_called_once()
+
+            schedules.side_effect = None
+            self.assertEqual(bot.check(), 0)
+            self.assertEqual(bot.check(), 0)
+            self.assertEqual(send.call_count, 2)
+            self.assertEqual(send.call_args.args[0], '✅ Отримання графіка 3.1 відновлено.')
 
 if __name__ == '__main__':
     unittest.main()

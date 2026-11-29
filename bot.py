@@ -191,27 +191,35 @@ def run(now, current, state, deliver=send):
 def check():
     now = datetime.now(TZ)
     state = json.loads(STATE.read_text()) if STATE.exists() else {}
+    state.pop('error', None)
     status = 0
     try:
         current = schedules(now)
-        calendar_days = {item['date']: item['spans'] for item in current}
-        if state.get('calendar', {}).get('days') != calendar_days:
-            state['calendar'] = {'days': calendar_days, 'stamp': calendar_time(now)}
-        run(now, current, state)
-        if state.pop('error', False):
-            send('✅ Отримання графіка 3.1 відновлено.')
-        state.pop('last_error_alert', None)
     except Exception:
         status = 1
+        failures = state.get('consecutive_schedule_errors', 0) + 1
+        state['consecutive_schedule_errors'] = failures
         last = state.get('last_error_alert', 0)
-        state['error'] = True
-        if now.timestamp() - last >= 6 * 3600:
+        if failures >= 3 and now.timestamp() - last >= 6 * 3600:
             try:
                 send('⚠️ Не вдалося перевірити графік 3.1. Останні дані можуть бути застарілими.\n' + SOURCE)
                 state['last_error_alert'] = now.timestamp()
             except Exception:
                 pass
-        print('Помилка перевірки або надсилання; неперевірений графік не надіслано.', file=sys.stderr)
+        print('Помилка перевірки; неперевірений графік не надіслано.', file=sys.stderr)
+    else:
+        state.pop('consecutive_schedule_errors', None)
+        calendar_days = {item['date']: item['spans'] for item in current}
+        if state.get('calendar', {}).get('days') != calendar_days:
+            state['calendar'] = {'days': calendar_days, 'stamp': calendar_time(now)}
+        try:
+            run(now, current, state)
+            if 'last_error_alert' in state:
+                send('✅ Отримання графіка 3.1 відновлено.')
+                state.pop('last_error_alert')
+        except Exception:
+            status = 1
+            print('Помилка надсилання в Telegram.', file=sys.stderr)
     finally:
         STATE.parent.mkdir(exist_ok=True)
         pending = STATE.with_suffix('.tmp')

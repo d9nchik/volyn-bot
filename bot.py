@@ -1,11 +1,11 @@
-"""Volyn 3.1: public source -> validated PNG grid -> Telegram."""
+"""Read the verified Volyn 3.1 schedule for Telegram and iCalendar."""
 import argparse
 import io
 import json
 import os
 from pathlib import Path
 import sys
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 from PIL import Image
@@ -112,6 +112,35 @@ def schedules(now):
     return result
 
 
+def calendar_time(value):
+    return value.astimezone(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+
+
+def calendar_feed(snapshot):
+    lines = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//Volyn Bot//Outage Schedule 3.1//UK',
+        'CALSCALE:GREGORIAN',
+        'X-WR-CALNAME:Світло Волинь · 3.1',
+    ]
+    for day, spans in sorted(snapshot['days'].items()):
+        midnight = datetime.fromisoformat(day).replace(tzinfo=TZ)
+        for start, end in spans:
+            lines.extend([
+                'BEGIN:VEVENT',
+                f'UID:volyn-bot-3.1-{day}-{start}@energy.volyn.ua',
+                f'DTSTAMP:{snapshot["stamp"]}',
+                f'DTSTART:{calendar_time(midnight + timedelta(minutes=start))}',
+                f'DTEND:{calendar_time(midnight + timedelta(minutes=end))}',
+                'SUMMARY:Відключення світла · 3.1',
+                'TRANSP:TRANSPARENT',
+                'END:VEVENT',
+            ])
+    lines.append('END:VCALENDAR')
+    return ('\r\n'.join(lines) + '\r\n').encode('utf-8')
+
+
 def send(text):
     token, chat = os.environ['TELEGRAM_BOT_TOKEN'], os.environ['TELEGRAM_CHAT_ID']
     data = json.dumps({'chat_id': chat, 'text': text, 'link_preview_options': {'is_disabled': True}}).encode()
@@ -159,7 +188,11 @@ def check():
     state = json.loads(STATE.read_text()) if STATE.exists() else {}
     status = 0
     try:
-        run(now, schedules(now), state)
+        current = schedules(now)
+        calendar_days = {item['date']: item['spans'] for item in current}
+        if state.get('calendar', {}).get('days') != calendar_days:
+            state['calendar'] = {'days': calendar_days, 'stamp': calendar_time(now)}
+        run(now, current, state)
         if state.pop('error', False):
             send('✅ Отримання графіка 3.1 відновлено.')
         state.pop('last_error_alert', None)

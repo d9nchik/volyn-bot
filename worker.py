@@ -1,7 +1,8 @@
-"""Run scheduled checks and serve an internal container health endpoint."""
+"""Run scheduled checks and serve health and calendar endpoints."""
 
 import fcntl
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
 import os
 import signal
 from threading import Event, Thread
@@ -14,16 +15,35 @@ INTERVAL = 15 * 60
 OFFSET = 7 * 60
 
 
-class HealthHandler(BaseHTTPRequestHandler):
+class WorkerHandler(BaseHTTPRequestHandler):
     def do_GET(self):
-        if self.path != '/healthz':
+        self.serve_resource()
+
+    def do_HEAD(self):
+        self.serve_resource()
+
+    def serve_resource(self):
+        if self.path == '/healthz':
+            content_type, body = 'text/plain', b'ok\n'
+        elif self.path == '/volyn-3-1.ics':
+            try:
+                snapshot = json.loads(bot.STATE.read_text()).get('calendar')
+            except FileNotFoundError:
+                snapshot = None
+            if snapshot is None:
+                self.send_error(503, 'Waiting for a verified schedule')
+                return
+            content_type, body = 'text/calendar; charset=utf-8', bot.calendar_feed(snapshot)
+        else:
             self.send_error(404)
             return
         self.send_response(200)
-        self.send_header('Content-Type', 'text/plain')
-        self.send_header('Content-Length', '3')
+        self.send_header('Content-Type', content_type)
+        self.send_header('Content-Length', str(len(body)))
+        self.send_header('Cache-Control', 'no-cache')
         self.end_headers()
-        self.wfile.write(b'ok\n')
+        if self.command == 'GET':
+            self.wfile.write(body)
 
     def log_message(self, format, *args):
         pass
@@ -58,7 +78,7 @@ def main():
 
     bot.STATE.parent.mkdir(exist_ok=True)
     with bot.STATE.with_suffix('.lock').open('a') as lock:
-        with ThreadingHTTPServer(('0.0.0.0', 8080), HealthHandler) as server:
+        with ThreadingHTTPServer(('0.0.0.0', 8080), WorkerHandler) as server:
             health = Thread(target=server.serve_forever, daemon=True)
             health.start()
             try:

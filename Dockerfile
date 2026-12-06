@@ -12,7 +12,7 @@ RUN apt-get update \
 
 COPY requirements.txt .
 RUN python -m pip install --no-cache-dir --only-binary=:all: -r requirements.txt
-COPY bot.py worker.py ./
+COPY bot.py history.py worker.py dashboard.html ./
 
 USER 10001:10001
 EXPOSE 8080

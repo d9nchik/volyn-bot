@@ -1,0 +1,2355 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Світло Волинь · Дашборд відключень</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<style>
+  :root {
+    --bg: #080d18;
+    --bg-elev: #0f172a;
+    --card: #121c30;
+    --card-2: #16223a;
+    --border: rgba(148, 163, 184, 0.14);
+    --border-strong: rgba(148, 163, 184, 0.24);
+    --text: #e2e8f0;
+    --text-bright: #f8fafc;
+    --muted: #94a3b8;
+    --muted-2: #64748b;
+    --amber: #fbbf24;
+    --amber-dim: rgba(251, 191, 36, 0.14);
+    --cyan: #38bdf8;
+    --cyan-dim: rgba(56, 189, 248, 0.14);
+    --emerald: #34d399;
+    --emerald-dim: rgba(52, 211, 153, 0.14);
+    --outage: #fb7185;
+    --outage-2: #f97316;
+    --outage-dim: rgba(251, 113, 133, 0.16);
+    --forecast: #a78bfa;
+    --forecast-dim: rgba(167, 139, 250, 0.16);
+    --radius: 16px;
+    --radius-sm: 10px;
+    --font: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, system-ui, sans-serif;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(900px 420px at 14% -8%, rgba(56, 189, 248, 0.12), transparent 65%),
+      radial-gradient(760px 380px at 86% -10%, rgba(251, 191, 36, 0.09), transparent 60%);
+    z-index: 0;
+  }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 0 20px 56px;
+  }
+
+  /* Header */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    margin: 0 -20px 20px;
+    padding: 12px 20px;
+    background: rgba(8, 13, 24, 0.84);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: 1320px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand-logo {
+    width: 38px;
+    height: 38px;
+    flex: none;
+    border-radius: 11px;
+    box-shadow: 0 0 24px rgba(251, 191, 36, 0.18);
+  }
+  .brand-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-bright);
+    letter-spacing: -0.01em;
+  }
+  .queue-pill {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--amber-dim);
+    color: var(--amber);
+    border: 1px solid rgba(251, 191, 36, 0.35);
+  }
+  .brand-sub {
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    background: var(--muted-2);
+  }
+  .status-dot.on {
+    background: var(--emerald);
+    box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.22);
+  }
+  .status-dot.off {
+    background: var(--outage);
+    box-shadow: 0 0 0 4px rgba(251, 113, 133, 0.25);
+    animation: pulse 1.8s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .seg {
+    display: inline-flex;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 3px;
+    gap: 2px;
+  }
+  .seg button {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    font-family: var(--font);
+  }
+  .seg button:hover { color: var(--text-bright); }
+  .seg button.active {
+    background: rgba(56, 189, 248, 0.18);
+    color: var(--cyan);
+  }
+
+  select.ctrl-select, button.ctrl-btn {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: var(--font);
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  select.ctrl-select:hover, button.ctrl-btn:hover {
+    border-color: var(--border-strong);
+    background: var(--card-2);
+  }
+  button.ctrl-btn:disabled {
+    opacity: 0.55;
+    cursor: wait;
+  }
+  .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* Grid & Cards */
+  .grid { display: grid; gap: 16px; margin-bottom: 16px; }
+  .grid-hero { grid-template-columns: 1.45fr 1fr; }
+  .grid-kpi { grid-template-columns: repeat(6, 1fr); }
+  .grid-2 { grid-template-columns: 1.25fr 1fr; }
+  .grid-3 { grid-template-columns: repeat(3, 1fr); }
+  .grid-bottom { grid-template-columns: 0.95fr 1.55fr; }
+
+  .card {
+    background: linear-gradient(180deg, rgba(22, 34, 58, 0.82), rgba(15, 23, 42, 0.92));
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+  }
+  .card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .card-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-bright);
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+  .card-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin: 2px 0 0;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+  }
+  .badge-on { background: var(--emerald-dim); color: var(--emerald); border: 1px solid rgba(52,211,153,0.3); }
+  .badge-off { background: var(--outage-dim); color: var(--outage); border: 1px solid rgba(251,113,133,0.35); }
+  .badge-amber { background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(251,191,36,0.3); }
+  .badge-cyan { background: var(--cyan-dim); color: var(--cyan); border: 1px solid rgba(56,189,248,0.3); }
+  .badge-forecast { background: var(--forecast-dim); color: var(--forecast); border: 1px solid rgba(167,139,250,0.35); }
+  .badge-muted { background: rgba(148,163,184,0.12); color: var(--muted); border: 1px solid var(--border); }
+
+  /* Hero Live Card */
+  .live-headline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .live-state {
+    font-size: 21px;
+    font-weight: 800;
+    color: var(--text-bright);
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .live-state.is-on { color: var(--emerald); }
+  .live-state.is-off { color: var(--outage); }
+
+  .day-strip-block { margin-top: 12px; }
+  .day-strip-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+    font-size: 12px;
+    flex-wrap: wrap;
+  }
+  .day-strip-label { font-weight: 700; color: var(--text-bright); display: flex; align-items: center; gap: 7px; }
+  .day-strip-meta { color: var(--muted); display: flex; align-items: center; gap: 10px; }
+  .day-strip-meta a { color: var(--cyan); text-decoration: none; }
+  .day-strip-meta a:hover { text-decoration: underline; }
+
+  .timeline-24 {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(48, 1fr);
+    gap: 2px;
+    height: 26px;
+    padding: 3px;
+    background: rgba(8, 13, 24, 0.72);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  .timeline-24 .slot {
+    border-radius: 3px;
+    background: rgba(52, 211, 153, 0.2);
+    transition: transform 0.1s;
+  }
+  .timeline-24 .slot.off {
+    background: linear-gradient(180deg, #fb7185, #f97316);
+    box-shadow: 0 0 8px rgba(251, 113, 133, 0.35);
+  }
+  .timeline-24 .slot.empty { background: rgba(148, 163, 184, 0.08); }
+  .now-needle {
+    position: absolute;
+    top: -3px;
+    bottom: -3px;
+    width: 2px;
+    background: var(--amber);
+    box-shadow: 0 0 10px var(--amber);
+    pointer-events: none;
+    z-index: 3;
+  }
+  .axis-24 {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted-2);
+    margin-top: 4px;
+    padding: 0 2px;
+  }
+
+  /* Next Outage & Cycle Card */
+  .next-box {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 100%;
+    gap: 14px;
+  }
+  .next-big {
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--text-bright);
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  .next-detail { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .cycle-box {
+    background: rgba(8, 13, 24, 0.55);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .cycle-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    margin-bottom: 7px;
+    color: var(--muted);
+  }
+  .cycle-row strong { color: var(--text-bright); }
+  .progress-track {
+    height: 8px;
+    background: rgba(148, 163, 184, 0.14);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--cyan), var(--amber), var(--outage));
+    transition: width 0.35s ease;
+  }
+
+  /* KPI Cards */
+  .kpi {
+    padding: 15px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .kpi-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .kpi-val { font-size: 24px; font-weight: 800; color: var(--text-bright); letter-spacing: -0.02em; line-height: 1.1; }
+  .kpi-sub { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .trend-down { color: var(--emerald); font-weight: 700; }
+  .trend-up { color: var(--outage); font-weight: 700; }
+  .trend-flat { color: var(--cyan); font-weight: 700; }
+
+  /* Matrix Heatmap */
+  .matrix-wrap { overflow-x: auto; }
+  .matrix-scroll { max-height: 490px; overflow-y: auto; padding-right: 4px; }
+  .matrix-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+  .matrix-scroll::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.28); border-radius: 999px; }
+
+  .matrix-header, .matrix-row {
+    display: grid;
+    grid-template-columns: 112px 1fr 78px;
+    align-items: center;
+    gap: 10px;
+    min-width: 680px;
+  }
+  .matrix-header {
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 4px;
+    font-size: 10px;
+    color: var(--muted-2);
+    font-family: var(--mono);
+  }
+  .matrix-hours-axis {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    text-align: left;
+  }
+  .matrix-row {
+    padding: 3px 4px;
+    border-radius: 6px;
+    transition: background 0.12s;
+  }
+  .matrix-row:hover { background: rgba(148, 163, 184, 0.08); }
+  .matrix-row.is-today {
+    background: rgba(251, 191, 36, 0.08);
+    outline: 1px solid rgba(251, 191, 36, 0.3);
+  }
+  .matrix-row.is-forecast { background: rgba(167, 139, 250, 0.04); }
+  .matrix-divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 7px 0;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    min-width: 680px;
+  }
+  .matrix-divider::before, .matrix-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+  .matrix-date {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    font-family: var(--mono);
+    color: var(--text);
+    gap: 5px;
+  }
+  .matrix-date .wd { color: var(--muted); font-family: var(--font); font-size: 11px; }
+  .matrix-date .wd.we { color: var(--amber); }
+
+  .matrix-cells {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(48, 1fr);
+    gap: 1.5px;
+    height: 17px;
+  }
+  .mcell {
+    border-radius: 2px;
+    background: rgba(148, 163, 184, 0.06);
+  }
+  .mcell.pub-on { background: rgba(52, 211, 153, 0.14); }
+  .mcell.off { background: linear-gradient(180deg, #fb7185, #f97316); }
+  .mcell.fc { background: rgba(167, 139, 250, 0.07); }
+  .mcell.hr-mark { border-left: 1px solid rgba(148, 163, 184, 0.1); }
+  .matrix-hrs {
+    text-align: right;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  .matrix-hrs strong { color: var(--text-bright); }
+  .matrix-hrs a {
+    color: var(--muted-2);
+    text-decoration: none;
+    font-size: 12px;
+    line-height: 1;
+  }
+  .matrix-hrs a:hover { color: var(--cyan); }
+
+  .legend-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+  .swatch {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+  .swatch.line { height: 3px; width: 16px; border-radius: 2px; }
+
+  /* SVG Charts */
+  .chart-box { position: relative; width: 100%; }
+  .chart-box svg { width: 100%; display: block; overflow: visible; }
+  .svg-grid { stroke: rgba(148, 163, 184, 0.11); stroke-width: 1; }
+  .svg-axis-text { fill: #64748b; font-size: 10.5px; font-family: var(--mono); }
+
+  /* Forecast list */
+  .fc-list { display: flex; flex-direction: column; gap: 8px; }
+  .fc-item {
+    background: rgba(8, 13, 24, 0.52);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: grid;
+    grid-template-columns: 110px 1fr 96px;
+    gap: 10px;
+    align-items: center;
+  }
+  .fc-item.official { border-color: rgba(56, 189, 248, 0.35); background: rgba(56, 189, 248, 0.06); }
+  .fc-day-name { font-weight: 700; color: var(--text-bright); font-size: 12.5px; }
+  .fc-day-date { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .fc-mini-strip {
+    display: grid;
+    grid-template-columns: repeat(48, 1fr);
+    gap: 1px;
+    height: 10px;
+    margin-bottom: 5px;
+    background: rgba(148,163,184,0.06);
+    padding: 1px;
+    border-radius: 4px;
+  }
+  .fc-mini-strip div { border-radius: 1px; }
+  .fc-windows { font-size: 11px; color: var(--muted); display: flex; gap: 6px; flex-wrap: wrap; }
+  .fc-win-tag {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    background: rgba(167, 139, 250, 0.14);
+    color: #c4b5fd;
+    padding: 1px 6px;
+    border-radius: 5px;
+  }
+  .fc-win-tag.off { background: var(--outage-dim); color: var(--outage); }
+  .fc-right { text-align: right; }
+  .fc-hrs { font-family: var(--mono); font-size: 14px; font-weight: 800; color: var(--text-bright); }
+  .fc-range { font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
+
+  .model-note {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(56, 189, 248, 0.06);
+    border: 1px solid rgba(56, 189, 248, 0.16);
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+
+  /* Risk pills */
+  .window-pills {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .win-box {
+    background: rgba(8, 13, 24, 0.5);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 10px 12px;
+  }
+  .win-box-title { font-size: 11px; font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+  .win-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .win-chip {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 3px 7px;
+    border-radius: 6px;
+  }
+  .win-chip.risk { background: var(--outage-dim); color: #fda4af; }
+  .win-chip.safe { background: var(--emerald-dim); color: #6ee7b7; }
+
+  /* Horizontal bar charts */
+  .hbar-list { display: flex; flex-direction: column; gap: 8px; }
+  .hbar-row {
+    display: grid;
+    grid-template-columns: 58px 1fr 56px;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .hbar-label { font-family: var(--mono); color: var(--muted); font-size: 11.5px; }
+  .hbar-track {
+    height: 12px;
+    background: rgba(148, 163, 184, 0.1);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .hbar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--cyan), #60a5fa);
+  }
+  .hbar-fill.outage { background: linear-gradient(90deg, #f97316, #fb7185); }
+  .hbar-fill.amber { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+  .hbar-val { text-align: right; font-family: var(--mono); font-size: 11.5px; color: var(--text); }
+
+  /* 12-queue comparison */
+  .q-grid { display: flex; flex-direction: column; gap: 6px; }
+  .q-row {
+    display: grid;
+    grid-template-columns: 38px 1fr 70px;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 6px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.12s;
+  }
+  .q-row:hover { background: rgba(148, 163, 184, 0.09); }
+  .q-row.selected {
+    background: rgba(251, 191, 36, 0.11);
+    outline: 1px solid rgba(251, 191, 36, 0.35);
+  }
+  .q-name { font-family: var(--mono); font-weight: 700; font-size: 12px; color: var(--text-bright); }
+
+  /* History Table */
+  .table-scroll { max-height: 390px; overflow-y: auto; }
+  table.log-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+  table.log-table th {
+    position: sticky;
+    top: 0;
+    background: #121c30;
+    text-align: left;
+    padding: 8px 10px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+  }
+  table.log-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+    vertical-align: middle;
+  }
+  table.log-table tr:hover td { background: rgba(148, 163, 184, 0.05); }
+  .span-pill {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: var(--outage-dim);
+    color: #fda4af;
+    margin: 1px 4px 1px 0;
+  }
+
+  /* Tooltip */
+  .tooltip {
+    position: fixed;
+    z-index: 100;
+    pointer-events: none;
+    background: rgba(8, 13, 24, 0.96);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    padding: 9px 12px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    font-size: 12px;
+    max-width: 280px;
+    opacity: 0;
+    transition: opacity 0.1s ease;
+  }
+  .tooltip.show { opacity: 1; }
+  .tt-title { font-weight: 700; color: var(--text-bright); margin-bottom: 4px; }
+  .tt-line { color: var(--muted); display: flex; justify-content: space-between; gap: 14px; }
+  .tt-line strong { color: var(--text-bright); font-family: var(--mono); }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 110;
+    background: var(--card-2);
+    border: 1px solid var(--border-strong);
+    color: var(--text-bright);
+    padding: 10px 15px;
+    border-radius: 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.2s ease;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  .checkbox-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+    user-select: none;
+  }
+  .checkbox-pill input { accent-color: var(--cyan); cursor: pointer; }
+
+  .footer {
+    margin-top: 26px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--muted-2);
+  }
+  .footer a { color: var(--cyan); text-decoration: none; }
+  .footer a:hover { text-decoration: underline; }
+
+  .loading-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2.5px;
+    background: linear-gradient(90deg, var(--cyan), var(--amber), var(--forecast));
+    z-index: 90;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .loading-bar.active { opacity: 1; }
+
+  @media (max-width: 1180px) {
+    .grid-kpi { grid-template-columns: repeat(3, 1fr); }
+    .grid-2, .grid-bottom { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 860px) {
+    .grid-hero, .grid-3 { grid-template-columns: 1fr; }
+    .grid-kpi { grid-template-columns: repeat(2, 1fr); }
+    .window-pills { grid-template-columns: 1fr; }
+    .fc-item { grid-template-columns: 92px 1fr 78px; }
+  }
+  @media (max-width: 520px) {
+    .app { padding: 0 12px 40px; }
+    .topbar { margin: 0 -12px 14px; padding: 10px 12px; }
+    .card { padding: 14px; }
+    .kpi-val { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="loading-bar" id="loadingBar"></div>
+
+<div class="app">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img class="brand-logo" src="/favicon.svg" alt="VolynBot">
+        <div>
+          <div class="brand-title">
+            <span id="tBrandTitle">Світло Волинь</span>
+            <span class="queue-pill" id="headerQueue">3.1</span>
+          </div>
+          <div class="brand-sub">
+            <span class="status-dot" id="headerDot"></span>
+            <span id="headerStatus">Завантаження...</span>
+            <span>·</span>
+            <span class="mono" id="headerClock">--:--</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <select class="ctrl-select mono" id="queueSelect" aria-label="Queue"></select>
+        <div class="seg" id="rangeSeg">
+          <button data-days="14">14д</button>
+          <button data-days="30" class="active">30д</button>
+          <button data-days="60">60д</button>
+          <button data-days="90">90д</button>
+          <button data-days="all" id="tRangeAll">Весь</button>
+        </div>
+        <div class="seg" id="langSeg">
+          <button data-lang="uk" class="active">UK</button>
+          <button data-lang="ru">RU</button>
+        </div>
+        <button class="ctrl-btn" id="icalBtn" style="display:none">📅 iCal 3.1</button>
+        <button class="ctrl-btn" id="syncBtn">↻ <span id="tSyncBtn">Оновити</span></button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero: Live status + Next outage -->
+  <section class="grid grid-hero">
+    <div class="card">
+      <div class="live-headline">
+        <div>
+          <div class="live-state" id="liveStateText">—</div>
+          <div class="card-sub" id="liveStateSub">—</div>
+        </div>
+        <div id="liveBadge"></div>
+      </div>
+
+      <div class="day-strip-block">
+        <div class="day-strip-head">
+          <div class="day-strip-label">
+            <span id="tTodayLabel">Сьогодні</span>
+            <span class="mono" id="todayDate" style="color:var(--muted);font-weight:500"></span>
+          </div>
+          <div class="day-strip-meta" id="todayMeta"></div>
+        </div>
+        <div class="timeline-24" id="todayBar"></div>
+        <div class="axis-24">
+          <span>00:00</span><span>04:00</span><span>08:00</span><span>12:00</span><span>16:00</span><span>20:00</span><span>24:00</span>
+        </div>
+      </div>
+
+      <div class="day-strip-block" style="margin-top:14px">
+        <div class="day-strip-head">
+          <div class="day-strip-label">
+            <span id="tTomorrowLabel">Завтра</span>
+            <span class="mono" id="tomorrowDate" style="color:var(--muted);font-weight:500"></span>
+          </div>
+          <div class="day-strip-meta" id="tomorrowMeta"></div>
+        </div>
+        <div class="timeline-24" id="tomorrowBar"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="next-box">
+        <div>
+          <div class="card-head" style="margin-bottom:8px">
+            <div>
+              <h2 class="card-title" id="tNextTitle">Наступне відключення</h2>
+              <p class="card-sub" id="tNextSub">Офіційний графік або статистичний прогноз</p>
+            </div>
+            <div id="regimeBadge"></div>
+          </div>
+          <div class="next-big" id="nextBig">—</div>
+          <div class="next-detail" id="nextDetail">—</div>
+        </div>
+
+        <div class="cycle-box">
+          <div class="cycle-row">
+            <span id="tCycleElapsedLabel">З останнього відключення</span>
+            <strong class="mono" id="cycleElapsedVal">—</strong>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="cycleProgress" style="width:0%"></div>
+          </div>
+          <div class="cycle-row" style="margin-top:7px;margin-bottom:0">
+            <span id="cycleLastInfo">—</span>
+            <span class="mono" id="cycleMedianInfo">—</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- KPI strip -->
+  <section class="grid grid-kpi" id="kpiGrid"></section>
+
+  <!-- 24h x Days Matrix (History + Forecast) -->
+  <section class="grid">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title" id="tMatrixTitle">Карта відключень 24/7 + прогноз на 7 днів</h2>
+          <p class="card-sub" id="tMatrixSub">Погодинна візуалізація історії з точністю до 30 хвилин і теплова карта ризику на наступний тиждень</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+          <label class="checkbox-pill">
+            <input type="checkbox" id="onlyPublishedToggle">
+            <span id="tOnlyPub">Лише дні з графіком</span>
+          </label>
+          <div class="legend-row">
+            <span class="legend-item"><span class="swatch" style="background:linear-gradient(180deg,#fb7185,#f97316)"></span><span id="tLegOff">Відключення</span></span>
+            <span class="legend-item"><span class="swatch" style="background:rgba(52,211,153,0.22)"></span><span id="tLegOn">Світло є</span></span>
+            <span class="legend-item"><span class="swatch" style="background:rgba(167,139,250,0.65)"></span><span id="tLegFc">Ризик (прогноз)</span></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="matrix-wrap">
+        <div class="matrix-header">
+          <div id="tMatDateCol">Дата</div>
+          <div class="matrix-hours-axis">
+            <span>00</span><span>02</span><span>04</span><span>06</span><span>08</span><span>10</span>
+            <span>12</span><span>14</span><span>16</span><span>18</span><span>20</span><span>22</span>
+          </div>
+          <div style="text-align:right" id="tMatHrsCol">Годин</div>
+        </div>
+        <div class="matrix-scroll" id="matrixBody"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Daily Hours + Trend + Regional + Forecast Band -->
+  <section class="grid">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title" id="tDailyTitle">Години без світла по днях · тренд і прогноз</h2>
+          <p class="card-sub" id="tDailySub">Фактичні години за графіком, 7-денне ковзне середнє, середня по Волині та прогноз із діапазоном P15–P85</p>
+        </div>
+        <div class="legend-row">
+          <span class="legend-item"><span class="swatch" style="background:#fb7185"></span><span id="tLegDaily">Факт (год)</span></span>
+          <span class="legend-item"><span class="swatch line" style="background:#38bdf8"></span><span id="tLegRoll">Тренд 7д</span></span>
+          <span class="legend-item"><span class="swatch line" style="background:#94a3b8;opacity:0.7"></span><span id="tLegReg">Волинь (сер.)</span></span>
+          <span class="legend-item"><span class="swatch" style="background:rgba(167,139,250,0.45);border:1px solid #a78bfa"></span><span id="tLegBand">Прогноз P15–P85</span></span>
+        </div>
+      </div>
+      <div class="chart-box" id="dailyChart"></div>
+    </div>
+  </section>
+
+  <!-- Hourly Risk Profile + 7-Day Forecast Cards -->
+  <section class="grid grid-2">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title" id="tHourlyTitle">Ймовірність відключення за часом доби</h2>
+          <p class="card-sub" id="tHourlySub">Зважена за свіжістю емпірична ймовірність по 30-хвилинних слотах (00:00–24:00)</p>
+        </div>
+        <div class="legend-row">
+          <span class="legend-item"><span class="swatch" style="background:#fb7185"></span><span id="tLegQueueProb">Черга</span></span>
+          <span class="legend-item"><span class="swatch line" style="background:#38bdf8"></span><span id="tLegRegProb">Середнє Волинь</span></span>
+        </div>
+      </div>
+      <div class="chart-box" id="hourlyChart"></div>
+      <div class="window-pills">
+        <div class="win-box">
+          <div class="win-box-title" style="color:#fda4af">● <span id="tPeakTitle">Найризикованіші години</span></div>
+          <div class="win-tags" id="peakWindows"></div>
+        </div>
+        <div class="win-box">
+          <div class="win-box-title" style="color:#6ee7b7">● <span id="tSafeTitle">Найбезпечніші денні вікна (07–23)</span></div>
+          <div class="win-tags" id="safeWindows"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title" id="tForecastTitle">Прогноз на 7 днів уперед</h2>
+          <p class="card-sub" id="tForecastSub">Очікувана тривалість, імовірність дня з відключенням та пікові вікна</p>
+        </div>
+      </div>
+      <div class="fc-list" id="forecastList"></div>
+      <div class="model-note" id="modelNote"></div>
+    </div>
+  </section>
+
+  <!-- Distributions: Duration, Gaps, Weekdays -->
+  <section class="grid grid-3">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title" id="tDurTitle">Тривалість одного відключення</h2>
+          <p class="card-sub" id="tDurSub">Скільки годин триває один безперервний блок</p>
+        </div>
+      </div>
+      <div class="hbar-list" id="durDist"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title" id="tGapTitle">Інтервали між відключеннями</h2>
+          <p class="card-sub" id="tGapSub">Періодичність — скільки годин світла між блоками</p>
+        </div>
+      </div>
+      <div class="hbar-list" id="gapDist"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title" id="tWdTitle">Навантаження по днях тижня</h2>
+          <p class="card-sub" id="tWdSub">Середня кількість годин без світла за день</p>
+        </div>
+      </div>
+      <div class="hbar-list" id="wdDist"></div>
+    </div>
+  </section>
+
+  <!-- Bottom: 12-queue comparison + Detailed log -->
+  <section class="grid grid-bottom">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title" id="tCompareTitle">Порівняння всіх 12 підчерг Волині</h2>
+          <p class="card-sub" id="tCompareSub">Сумарні години за обраний період · натисніть рядок, щоб перемкнути чергу</p>
+        </div>
+      </div>
+      <div class="q-grid" id="queueCompare"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title" id="tLogTitle">Історія графіків по днях</h2>
+          <p class="card-sub" id="tLogSub">Фінальна версія графіка, кількість оновлень протягом дня та посилання на архів PNG</p>
+        </div>
+        <label class="checkbox-pill">
+          <input type="checkbox" id="onlyOutagesToggle">
+          <span id="tOnlyOutages">Тільки з відключеннями</span>
+        </label>
+      </div>
+      <div class="table-scroll">
+        <table class="log-table">
+          <thead>
+            <tr>
+              <th id="tColDate">Дата</th>
+              <th id="tColSpans">Інтервали</th>
+              <th id="tColHrs" style="text-align:right">Годин</th>
+              <th id="tColReg" style="text-align:right">Волинь</th>
+              <th id="tColRev" style="text-align:right">Змін</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="logTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div id="footerMeta">—</div>
+    <div>
+      <a href="https://energy.volyn.ua/spozhyvacham/perervy-u-elektropostachanni/hrafik-vidkliuchen/" target="_blank" rel="noopener">Волиньобленерго</a>
+      <span> · </span>
+      <a href="/volyn-3-1.ics" id="footerIcal">iCal 3.1</a>
+      <span> · </span>
+      <a href="/api/dashboard" target="_blank" rel="noopener">JSON API</a>
+    </div>
+  </footer>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const I18N = {
+    uk: {
+      brandTitle: 'Світло Волинь',
+      rangeAll: 'Весь',
+      syncBtn: 'Оновити',
+      syncing: 'Синхронізація...',
+      syncedToast: (n) => n > 0 ? `Архів оновлено: +${n} дн.` : 'Архів актуальний',
+      rateLimitedToast: (s) => `Зачекайте ${s} сек перед наступним оновленням`,
+      syncErrorToast: 'Не вдалося оновити архів',
+      icalCopied: 'Посилання iCal скопійовано',
+      statusOn: 'Світло є за графіком',
+      statusOff: 'Зараз відключення',
+      statusUnknown: 'Графік на сьогодні ще не опубліковано',
+      liveOnNoMore: 'До кінця доби відключень за графіком не заплановано',
+      liveOnNext: (lbl, mins) => `Наступне заплановане: ${lbl} (через ${fmtMin(mins, 'uk')})`,
+      liveOffUntil: (lbl, mins) => `Вікно ${lbl} · світло орієнтовно через ${fmtMin(mins, 'uk')}`,
+      liveUnknownSub: 'Очікуємо публікацію офіційного графіка Волиньобленерго',
+      today: 'Сьогодні',
+      tomorrow: 'Завтра',
+      noOutages: 'без відключень',
+      notPublished: 'графік ще не опубліковано',
+      noGraphPublished: 'графік не публікувався',
+      revisions: (n) => `${n} оновл.`,
+      pngLink: 'PNG ↗',
+      nextTitle: 'Наступне відключення',
+      nextSub: 'Офіційний графік або статистичний прогноз',
+      officialBadge: 'Офіційно',
+      forecastBadge: 'Прогноз',
+      regimeActive: 'Активні графіки',
+      regimeLight: 'Помірний режим',
+      regimeQuiet: 'Спокійний режим',
+      nextOfficialBig: (d, lbl) => `${d} · ${lbl}`,
+      nextOfficialDetail: (h) => `Підтверджено офіційним графіком · через ~${h} год`,
+      nextForecastBig: (d, lbl) => `${d} · ${lbl}`,
+      nextForecastDetail: (p, h, gap) => `Ймовірність дня ${Math.round(p * 100)}% · орієнтовно через ~${h} год` + (gap ? ` (мед. інтервал ${gap} год)` : ''),
+      nextNoneBig: 'Ризик мінімальний',
+      nextNoneDetail: 'За останній період регулярних відключень не зафіксовано',
+      cycleElapsed: 'З останнього відключення',
+      cycleLast: (d, lbl, h) => `Останнє: ${d} (${lbl}, ${h} год)`,
+      cycleNoLast: 'Відключень за останні 60 днів не було',
+      cycleMedian: (g) => g ? `Мед. інтервал: ${g} год` : 'Мало даних для інтервалу',
+      kpiTotal: 'Всього без світла',
+      kpiUptime: (u) => `Uptime ${u}%`,
+      kpiAvgBlock: 'Середня тривалість',
+      kpiBlockSub: (med, mn, mx) => `мед. ${med} год · ${mn}–${mx} год`,
+      kpiPeriod: 'Періодичність',
+      kpiPeriodSub: (od, wd, pct) => `${od} з ${wd} дн. (${pct}%)`,
+      kpiEvery: (g) => g ? `~${g} год` : '—',
+      kpiTrend: 'Тренд (7д vs 7д)',
+      kpiTrendSub: (r, p) => `${r} vs ${p} год/день`,
+      kpiRegional: 'vs Волинь (12 черг)',
+      kpiRegionalSub: (q, reg) => `${q} vs ${reg} год/день`,
+      kpiRevisions: 'Змін графіка / день',
+      kpiStreakOut: (d) => `серія ${d} дн. з відкл.`,
+      kpiStreakClr: (d) => `${d} дн. без відкл.`,
+      matrixTitle: 'Карта відключень 24/7 + прогноз на 7 днів',
+      matrixSub: 'Погодинна візуалізація історії з точністю до 30 хвилин і теплова карта ризику на наступний тиждень',
+      onlyPub: 'Лише дні з графіком',
+      legOff: 'Відключення',
+      legOn: 'Світло є',
+      legFc: 'Ризик (прогноз)',
+      matDateCol: 'Дата',
+      matHrsCol: 'Годин',
+      matDivFc: 'Прогноз на 7 днів уперед',
+      matDivHist: 'Історія графіків',
+      dailyTitle: 'Години без світла по днях · тренд і прогноз',
+      dailySub: 'Фактичні години за графіком, 7-денне ковзне середнє, середня по Волині та прогноз із діапазоном P15–P85',
+      legDaily: 'Факт (год)',
+      legRoll: 'Тренд 7д',
+      legReg: 'Волинь (сер.)',
+      legBand: 'Прогноз P15–P85',
+      hourlyTitle: 'Ймовірність відключення за часом доби',
+      hourlySub: 'Зважена за свіжістю емпірична ймовірність по 30-хвилинних слотах (00:00–24:00)',
+      legQueueProb: 'Черга',
+      legRegProb: 'Середнє Волинь',
+      peakTitle: 'Найризикованіші години',
+      safeTitle: 'Найбезпечніші денні вікна (07–23)',
+      forecastTitle: 'Прогноз на 7 днів уперед',
+      forecastSub: 'Очікувана тривалість, імовірність дня з відключенням та пікові вікна',
+      modelNote: (fc) => `Модель: експоненційне зважування (half-life ${fc.half_life_days} дн.) по ${fc.sample_days} днях активної історії з урахуванням буднів/вихідних (×${fc.weekday_factor} / ×${fc.weekend_factor}). Це статистична оцінка на основі архіву ГПВ, а не офіційний прогноз Укренерго.`,
+      durTitle: 'Тривалість одного відключення',
+      durSub: 'Скільки годин триває один безперервний блок',
+      gapTitle: 'Інтервали між відключеннями',
+      gapSub: 'Періодичність — скільки годин світла між блоками',
+      wdTitle: 'Навантаження по днях тижня',
+      wdSub: 'Середня кількість годин без світла за день',
+      compareTitle: 'Порівняння всіх 12 підчерг Волині',
+      compareSub: 'Сумарні години за обраний період · натисніть рядок, щоб перемкнути чергу',
+      logTitle: 'Історія графіків по днях',
+      logSub: 'Фінальна версія графіка, кількість оновлень протягом дня та посилання на архів PNG',
+      onlyOutages: 'Тільки з відключеннями',
+      colDate: 'Дата',
+      colSpans: 'Інтервали',
+      colHrs: 'Годин',
+      colReg: 'Волинь',
+      colRev: 'Змін',
+      hUnit: 'год',
+      mUnit: 'хв',
+      daysUnit: 'дн.',
+      weekdays: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'],
+      weekdaysFull: ['Понеділок', 'Вівторок', 'Середа', 'Четвер', 'Пʼятниця', 'Субота', 'Неділя'],
+      monthsShort: ['січ', 'лют', 'бер', 'кві', 'тра', 'чер', 'лип', 'сер', 'вер', 'жов', 'лис', 'гру'],
+      noData: 'Немає даних',
+      ttSlot: 'Слот',
+      ttStatus: 'Статус',
+      ttProb: 'Ризик слоту',
+      ttExpected: 'Очікувано',
+      ttDayProb: 'Імов. дня',
+      ttTotal: 'Всього за день',
+      ttReg: 'Середнє Волинь',
+      ttRevs: 'Змін за день',
+      ttRoll: 'Тренд 7д',
+      footerSynced: (ts, cnt) => `Архів: ${cnt} дн. · синхронізовано ${ts || '—'}`,
+      avgSuffix: '/д',
+      outageWord: 'відкл.',
+      powerWord: 'світло є',
+      noRiskWindows: 'Явних піків немає',
+    },
+    ru: {
+      brandTitle: 'Свет Волынь',
+      rangeAll: 'Весь',
+      syncBtn: 'Обновить',
+      syncing: 'Синхронизация...',
+      syncedToast: (n) => n > 0 ? `Архив обновлён: +${n} дн.` : 'Архив актуален',
+      rateLimitedToast: (s) => `Подождите ${s} сек перед следующим обновлением`,
+      syncErrorToast: 'Не удалось обновить архив',
+      icalCopied: 'Ссылка iCal скопирована',
+      statusOn: 'Свет есть по графику',
+      statusOff: 'Сейчас отключение',
+      statusUnknown: 'График на сегодня ещё не опубликован',
+      liveOnNoMore: 'До конца суток отключений по графику не запланировано',
+      liveOnNext: (lbl, mins) => `Следующее по графику: ${lbl} (через ${fmtMin(mins, 'ru')})`,
+      liveOffUntil: (lbl, mins) => `Окно ${lbl} · свет ориентировочно через ${fmtMin(mins, 'ru')}`,
+      liveUnknownSub: 'Ожидаем публикацию официального графика Волыньоблэнерго',
+      today: 'Сегодня',
+      tomorrow: 'Завтра',
+      noOutages: 'без отключений',
+      notPublished: 'график ещё не опубликован',
+      noGraphPublished: 'график не публиковался',
+      revisions: (n) => `${n} обновл.`,
+      pngLink: 'PNG ↗',
+      nextTitle: 'Следующее отключение',
+      nextSub: 'Официальный график или статистический прогноз',
+      officialBadge: 'Официально',
+      forecastBadge: 'Прогноз',
+      regimeActive: 'Активные графики',
+      regimeLight: 'Умеренный режим',
+      regimeQuiet: 'Спокойный режим',
+      nextOfficialBig: (d, lbl) => `${d} · ${lbl}`,
+      nextOfficialDetail: (h) => `Подтверждено официальным графиком · через ~${h} ч`,
+      nextForecastBig: (d, lbl) => `${d} · ${lbl}`,
+      nextForecastDetail: (p, h, gap) => `Вероятность дня ${Math.round(p * 100)}% · ориентировочно через ~${h} ч` + (gap ? ` (мед. интервал ${gap} ч)` : ''),
+      nextNoneBig: 'Риск минимальный',
+      nextNoneDetail: 'За последний период регулярных отключений не зафиксировано',
+      cycleElapsed: 'С последнего отключения',
+      cycleLast: (d, lbl, h) => `Последнее: ${d} (${lbl}, ${h} ч)`,
+      cycleNoLast: 'Отключений за последние 60 дней не было',
+      cycleMedian: (g) => g ? `Мед. интервал: ${g} ч` : 'Мало данных для интервала',
+      kpiTotal: 'Всего без света',
+      kpiUptime: (u) => `Uptime ${u}%`,
+      kpiAvgBlock: 'Средняя длительность',
+      kpiBlockSub: (med, mn, mx) => `мед. ${med} ч · ${mn}–${mx} ч`,
+      kpiPeriod: 'Периодичность',
+      kpiPeriodSub: (od, wd, pct) => `${od} из ${wd} дн. (${pct}%)`,
+      kpiEvery: (g) => g ? `~${g} ч` : '—',
+      kpiTrend: 'Тренд (7д vs 7д)',
+      kpiTrendSub: (r, p) => `${r} vs ${p} ч/день`,
+      kpiRegional: 'vs Волынь (12 очередей)',
+      kpiRegionalSub: (q, reg) => `${q} vs ${reg} ч/день`,
+      kpiRevisions: 'Правок графика / день',
+      kpiStreakOut: (d) => `серия ${d} дн. с откл.`,
+      kpiStreakClr: (d) => `${d} дн. без откл.`,
+      matrixTitle: 'Карта отключений 24/7 + прогноз на 7 дней',
+      matrixSub: 'Почасовая визуализация истории с точностью до 30 минут и тепловая карта риска на следующую неделю',
+      onlyPub: 'Только дни с графиком',
+      legOff: 'Отключение',
+      legOn: 'Свет есть',
+      legFc: 'Риск (прогноз)',
+      matDateCol: 'Дата',
+      matHrsCol: 'Часов',
+      matDivFc: 'Прогноз на 7 дней вперёд',
+      matDivHist: 'История графиков',
+      dailyTitle: 'Часы без света по дням · тренд и прогноз',
+      dailySub: 'Фактические часы по графику, 7-дневное скользящее среднее, среднее по Волыни и прогноз с диапазоном P15–P85',
+      legDaily: 'Факт (ч)',
+      legRoll: 'Тренд 7д',
+      legReg: 'Волынь (ср.)',
+      legBand: 'Прогноз P15–P85',
+      hourlyTitle: 'Вероятность отключения по времени суток',
+      hourlySub: 'Взвешенная по свежести эмпирическая вероятность по 30-минутным слотам (00:00–24:00)',
+      legQueueProb: 'Очередь',
+      legRegProb: 'Среднее Волынь',
+      peakTitle: 'Самые рискованные часы',
+      safeTitle: 'Самые безопасные дневные окна (07–23)',
+      forecastTitle: 'Прогноз на 7 дней вперёд',
+      forecastSub: 'Ожидаемая длительность, вероятность дня с отключением и пиковые окна',
+      modelNote: (fc) => `Модель: экспоненциальное взвешивание (half-life ${fc.half_life_days} дн.) по ${fc.sample_days} дням активной истории с учётом будней/выходных (×${fc.weekday_factor} / ×${fc.weekend_factor}). Это статистическая оценка по архиву ГПВ, а не официальный прогноз Укрэнерго.`,
+      durTitle: 'Длительность одного отключения',
+      durSub: 'Сколько часов длится один непрерывный блок',
+      gapTitle: 'Интервалы между отключениями',
+      gapSub: 'Периодичность — сколько часов света между блоками',
+      wdTitle: 'Нагрузка по дням недели',
+      wdSub: 'Среднее количество часов без света за день',
+      compareTitle: 'Сравнение всех 12 подочередей Волыни',
+      compareSub: 'Суммарные часы за выбранный период · нажмите строку, чтобы переключить очередь',
+      logTitle: 'История графиков по дням',
+      logSub: 'Финальная версия графика, число обновлений за день и ссылка на архивный PNG',
+      onlyOutages: 'Только с отключениями',
+      colDate: 'Дата',
+      colSpans: 'Интервалы',
+      colHrs: 'Часов',
+      colReg: 'Волынь',
+      colRev: 'Правок',
+      hUnit: 'ч',
+      mUnit: 'мин',
+      daysUnit: 'дн.',
+      weekdays: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'],
+      weekdaysFull: ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'],
+      monthsShort: ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'],
+      noData: 'Нет данных',
+      ttSlot: 'Слот',
+      ttStatus: 'Статус',
+      ttProb: 'Риск слота',
+      ttExpected: 'Ожидаемо',
+      ttDayProb: 'Вероятн. дня',
+      ttTotal: 'Всего за день',
+      ttReg: 'Среднее Волынь',
+      ttRevs: 'Правок за день',
+      ttRoll: 'Тренд 7д',
+      footerSynced: (ts, cnt) => `Архив: ${cnt} дн. · синхронизировано ${ts || '—'}`,
+      avgSuffix: '/д',
+      outageWord: 'откл.',
+      powerWord: 'свет есть',
+      noRiskWindows: 'Явных пиков нет',
+    }
+  };
+
+  const state = {
+    queue: new URLSearchParams(location.search).get('queue') || '3.1',
+    days: new URLSearchParams(location.search).get('days') || '30',
+    lang: localStorage.getItem('volyn_lang') || 'uk',
+    onlyPublished: false,
+    onlyOutages: false,
+    data: null,
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const tr = () => I18N[state.lang] || I18N.uk;
+
+  function fmtMin(totalMin, lang) {
+    const t = I18N[lang || state.lang];
+    const h = Math.floor(totalMin / 60);
+    const m = Math.round(totalMin % 60);
+    if (h <= 0) return `${m} ${t.mUnit}`;
+    if (m === 0) return `${h} ${t.hUnit}`;
+    return `${h} ${t.hUnit} ${m} ${t.mUnit}`;
+  }
+
+  function clock(mins) {
+    const h = String(Math.floor(mins / 60)).padStart(2, '0');
+    const m = String(mins % 60).padStart(2, '0');
+    return `${h}:${m}`;
+  }
+
+  function fmtDateShort(iso) {
+    const [, m, d] = iso.split('-').map(Number);
+    return `${String(d).padStart(2, '0')} ${tr().monthsShort[m - 1]}`;
+  }
+
+  function fmtSpans(spans) {
+    if (!spans || !spans.length) return tr().noOutages;
+    return spans.map(([a, b]) => `${clock(a)}–${clock(b)}`).join(', ');
+  }
+
+  function spansToSlots(spans) {
+    const arr = new Array(48).fill(false);
+    for (const [a, b] of spans || []) {
+      for (let i = Math.floor(a / 30); i < Math.ceil(b / 30); i++) {
+        if (i >= 0 && i < 48) arr[i] = true;
+      }
+    }
+    return arr;
+  }
+
+  function el(tag, attrs = {}, children = []) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'class') node.className = v;
+      else if (k === 'style') node.setAttribute('style', v);
+      else if (k === 'text') node.textContent = v;
+      else if (k.startsWith('on') && typeof v === 'function') node.addEventListener(k.slice(2), v);
+      else if (v !== null && v !== undefined) node.setAttribute(k, v);
+    }
+    for (const ch of Array.isArray(children) ? children : [children]) {
+      if (ch === null || ch === undefined) continue;
+      node.appendChild(typeof ch === 'string' ? document.createTextNode(ch) : ch);
+    }
+    return node;
+  }
+
+  function svgEl(tag, attrs = {}) {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v !== null && v !== undefined) node.setAttribute(k, String(v));
+    }
+    return node;
+  }
+
+  // Tooltip
+  const tooltip = $('tooltip');
+  function showTooltip(evt, title, lines) {
+    tooltip.replaceChildren();
+    tooltip.appendChild(el('div', { class: 'tt-title', text: title }));
+    for (const [label, val] of lines) {
+      tooltip.appendChild(el('div', { class: 'tt-line' }, [
+        el('span', { text: label }),
+        el('strong', { text: String(val) }),
+      ]));
+    }
+    tooltip.classList.add('show');
+    moveTooltip(evt);
+  }
+  function moveTooltip(evt) {
+    const pad = 14;
+    let x = evt.clientX + pad;
+    let y = evt.clientY + pad;
+    const rect = tooltip.getBoundingClientRect();
+    if (x + rect.width > window.innerWidth - 10) x = evt.clientX - rect.width - pad;
+    if (y + rect.height > window.innerHeight - 10) y = evt.clientY - rect.height - pad;
+    tooltip.style.left = Math.max(8, x) + 'px';
+    tooltip.style.top = Math.max(8, y) + 'px';
+  }
+  function hideTooltip() { tooltip.classList.remove('show'); }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const node = $('toast');
+    node.textContent = msg;
+    node.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => node.classList.remove('show'), 2600);
+  }
+
+  function fcColor(prob) {
+    if (prob <= 0.02) return 'rgba(167, 139, 250, 0.06)';
+    const alpha = Math.min(0.92, 0.14 + prob * 1.45);
+    if (prob >= 0.35) return `rgba(251, 113, 133, ${alpha.toFixed(2)})`;
+    return `rgba(167, 139, 250, ${alpha.toFixed(2)})`;
+  }
+
+  function applyStaticLabels() {
+    const t = tr();
+    $('tBrandTitle').textContent = t.brandTitle;
+    $('tRangeAll').textContent = t.rangeAll;
+    $('tSyncBtn').textContent = t.syncBtn;
+    $('tTodayLabel').textContent = t.today;
+    $('tTomorrowLabel').textContent = t.tomorrow;
+    $('tNextTitle').textContent = t.nextTitle;
+    $('tNextSub').textContent = t.nextSub;
+    $('tCycleElapsedLabel').textContent = t.cycleElapsed;
+    $('tMatrixTitle').textContent = t.matrixTitle;
+    $('tMatrixSub').textContent = t.matrixSub;
+    $('tOnlyPub').textContent = t.onlyPub;
+    $('tLegOff').textContent = t.legOff;
+    $('tLegOn').textContent = t.legOn;
+    $('tLegFc').textContent = t.legFc;
+    $('tMatDateCol').textContent = t.matDateCol;
+    $('tMatHrsCol').textContent = t.matHrsCol;
+    $('tDailyTitle').textContent = t.dailyTitle;
+    $('tDailySub').textContent = t.dailySub;
+    $('tLegDaily').textContent = t.legDaily;
+    $('tLegRoll').textContent = t.legRoll;
+    $('tLegReg').textContent = t.legReg;
+    $('tLegBand').textContent = t.legBand;
+    $('tHourlyTitle').textContent = t.hourlyTitle;
+    $('tHourlySub').textContent = t.hourlySub;
+    $('tLegQueueProb').textContent = `${t.legQueueProb} ${state.queue}`;
+    $('tLegRegProb').textContent = t.legRegProb;
+    $('tPeakTitle').textContent = t.peakTitle;
+    $('tSafeTitle').textContent = t.safeTitle;
+    $('tForecastTitle').textContent = t.forecastTitle;
+    $('tForecastSub').textContent = t.forecastSub;
+    $('tDurTitle').textContent = t.durTitle;
+    $('tDurSub').textContent = t.durSub;
+    $('tGapTitle').textContent = t.gapTitle;
+    $('tGapSub').textContent = t.gapSub;
+    $('tWdTitle').textContent = t.wdTitle;
+    $('tWdSub').textContent = t.wdSub;
+    $('tCompareTitle').textContent = t.compareTitle;
+    $('tCompareSub').textContent = t.compareSub;
+    $('tLogTitle').textContent = t.logTitle;
+    $('tLogSub').textContent = t.logSub;
+    $('tOnlyOutages').textContent = t.onlyOutages;
+    $('tColDate').textContent = t.colDate;
+    $('tColSpans').textContent = t.colSpans;
+    $('tColHrs').textContent = t.colHrs;
+    $('tColReg').textContent = t.colReg;
+    $('tColRev').textContent = t.colRev;
+
+    document.querySelectorAll('#langSeg button').forEach(b => {
+      b.classList.toggle('active', b.dataset.lang === state.lang);
+    });
+    document.querySelectorAll('#rangeSeg button').forEach(b => {
+      b.classList.toggle('active', b.dataset.days === String(state.days));
+    });
+  }
+
+  function renderHero(data) {
+    const t = tr();
+    const { meta, live, summary, forecast } = data;
+    $('headerQueue').textContent = meta.queue;
+    $('headerClock').textContent = meta.now_kyiv.slice(11) + ' Kyiv';
+
+    const dot = $('headerDot');
+    dot.className = 'status-dot ' + (live.status === 'on' ? 'on' : live.status === 'off' ? 'off' : '');
+    const statusLabel = live.status === 'on' ? t.statusOn : live.status === 'off' ? t.statusOff : t.statusUnknown;
+    $('headerStatus').textContent = statusLabel;
+
+    const liveStateEl = $('liveStateText');
+    liveStateEl.textContent = statusLabel;
+    liveStateEl.className = 'live-state ' + (live.status === 'on' ? 'is-on' : live.status === 'off' ? 'is-off' : '');
+
+    if (live.status === 'off' && live.current_span) {
+      $('liveStateSub').textContent = t.liveOffUntil(live.current_span.label, live.current_span.remaining_minutes);
+      $('liveBadge').replaceChildren(el('span', { class: 'badge badge-off', text: `${live.today_hours} ${t.hUnit}` }));
+    } else if (live.status === 'on') {
+      $('liveStateSub').textContent = live.next_official_outage
+        ? t.liveOnNext(live.next_official_outage.label, live.next_official_outage.in_minutes)
+        : t.liveOnNoMore;
+      $('liveBadge').replaceChildren(el('span', { class: 'badge badge-on', text: `${live.today_hours} ${t.hUnit}` }));
+    } else {
+      $('liveStateSub').textContent = t.liveUnknownSub;
+      $('liveBadge').replaceChildren(el('span', { class: 'badge badge-muted', text: '—' }));
+    }
+
+    // Today bar
+    $('todayDate').textContent = fmtDateShort(meta.today);
+    const todayMeta = $('todayMeta');
+    todayMeta.replaceChildren();
+    todayMeta.appendChild(el('span', { text: live.today_published ? fmtSpans(live.today_spans) : t.notPublished }));
+    if (live.today_revisions) {
+      todayMeta.appendChild(el('span', { class: 'mono', text: t.revisions(live.today_revisions) }));
+    }
+    if (live.today_url) {
+      todayMeta.appendChild(el('a', { href: live.today_url, target: '_blank', rel: 'noopener', text: t.pngLink }));
+    }
+    render24Bar($('todayBar'), live.today_published ? live.today_spans : null, meta.now_minutes, meta.today, null);
+
+    // Tomorrow bar (official or forecast preview)
+    $('tomorrowDate').textContent = fmtDateShort(meta.tomorrow);
+    const tomMeta = $('tomorrowMeta');
+    tomMeta.replaceChildren();
+    const tomFc = forecast.days[0];
+    if (live.tomorrow_published) {
+      tomMeta.appendChild(el('span', { class: 'badge badge-cyan', text: t.officialBadge }));
+      tomMeta.appendChild(el('span', { text: `${fmtSpans(live.tomorrow_spans)} (${live.tomorrow_hours} ${t.hUnit})` }));
+      if (live.tomorrow_url) {
+        tomMeta.appendChild(el('a', { href: live.tomorrow_url, target: '_blank', rel: 'noopener', text: t.pngLink }));
+      }
+      render24Bar($('tomorrowBar'), live.tomorrow_spans, null, meta.tomorrow, null);
+    } else {
+      tomMeta.appendChild(el('span', { class: 'badge badge-forecast', text: `${t.forecastBadge} · ~${tomFc ? tomFc.expected_hours : 0} ${t.hUnit}` }));
+      tomMeta.appendChild(el('span', { text: t.notPublished }));
+      render24Bar($('tomorrowBar'), null, null, meta.tomorrow, tomFc ? tomFc.slot_probabilities : null);
+    }
+
+    // Next outage + cycle card
+    const regBadgeMap = {
+      active: ['badge-off', t.regimeActive],
+      light: ['badge-amber', t.regimeLight],
+      quiet: ['badge-on', t.regimeQuiet],
+    };
+    const [rbCls, rbTxt] = regBadgeMap[forecast.regime] || ['badge-muted', forecast.regime];
+    $('regimeBadge').replaceChildren(el('span', { class: `badge ${rbCls}`, text: rbTxt }));
+
+    const nextEst = forecast.next_outage_estimate;
+    if (nextEst && nextEst.source === 'official') {
+      $('nextBig').textContent = t.nextOfficialBig(fmtDateShort(nextEst.date), nextEst.label);
+      $('nextDetail').textContent = t.nextOfficialDetail(nextEst.in_hours);
+    } else if (nextEst) {
+      $('nextBig').textContent = t.nextForecastBig(fmtDateShort(nextEst.date), nextEst.label);
+      $('nextDetail').textContent = t.nextForecastDetail(nextEst.probability, nextEst.in_hours, nextEst.basis_median_gap_hours);
+    } else {
+      $('nextBig').textContent = t.nextNoneBig;
+      $('nextDetail').textContent = t.nextNoneDetail;
+    }
+
+    const last = live.last_outage;
+    const medGap = (nextEst && nextEst.basis_median_gap_hours) || summary.median_gap_hours;
+    if (last) {
+      $('cycleElapsedVal').textContent = `${last.hours_ago} ${t.hUnit}`;
+      $('cycleLastInfo').textContent = t.cycleLast(fmtDateShort(last.date), last.label, last.duration_hours);
+      $('cycleMedianInfo').textContent = t.cycleMedian(medGap);
+      const pct = medGap ? Math.min(100, Math.round((last.hours_ago / medGap) * 100)) : 35;
+      $('cycleProgress').style.width = `${pct}%`;
+    } else {
+      $('cycleElapsedVal').textContent = '—';
+      $('cycleLastInfo').textContent = t.cycleNoLast;
+      $('cycleMedianInfo').textContent = t.cycleMedian(null);
+      $('cycleProgress').style.width = '0%';
+    }
+
+    // iCal button
+    const icalBtn = $('icalBtn');
+    icalBtn.style.display = meta.calendar_url ? 'inline-flex' : 'none';
+  }
+
+  function render24Bar(container, spans, nowMinutes, dateIso, forecastSlots) {
+    const t = tr();
+    container.replaceChildren();
+    const slots = spans ? spansToSlots(spans) : null;
+    for (let i = 0; i < 48; i++) {
+      const slotLabel = `${clock(i * 30)}–${clock((i + 1) * 30)}`;
+      let cls = 'slot empty';
+      let style = '';
+      if (slots) {
+        cls = slots[i] ? 'slot off' : 'slot';
+      } else if (forecastSlots) {
+        cls = 'slot';
+        style = `background:${fcColor(forecastSlots[i])}`;
+      }
+      const node = el('div', { class: cls, style });
+      node.addEventListener('mouseenter', (e) => {
+        if (slots) {
+          showTooltip(e, `${fmtDateShort(dateIso)} · ${slotLabel}`, [
+            [t.ttStatus, slots[i] ? t.outageWord : t.powerWord],
+          ]);
+        } else if (forecastSlots) {
+          showTooltip(e, `${fmtDateShort(dateIso)} · ${slotLabel}`, [
+            [t.ttProb, `${Math.round(forecastSlots[i] * 100)}%`],
+          ]);
+        }
+      });
+      node.addEventListener('mousemove', moveTooltip);
+      node.addEventListener('mouseleave', hideTooltip);
+      container.appendChild(node);
+    }
+    if (nowMinutes !== null && nowMinutes !== undefined) {
+      const pct = (nowMinutes / 1440) * 100;
+      container.appendChild(el('div', { class: 'now-needle', style: `left:${pct.toFixed(2)}%` }));
+    }
+  }
+
+  function renderKpis(data) {
+    const t = tr();
+    const s = data.summary;
+    const grid = $('kpiGrid');
+    grid.replaceChildren();
+
+    const trend = s.trend_7d;
+    const trendArrow = trend.direction === 'down' ? '↓' : trend.direction === 'up' ? '↑' : '→';
+    const trendCls = trend.direction === 'down' ? 'trend-down' : trend.direction === 'up' ? 'trend-up' : 'trend-flat';
+    const trendText = trend.delta_pct !== null
+      ? `${trendArrow} ${trend.delta_pct > 0 ? '+' : ''}${trend.delta_pct}%`
+      : `${trendArrow} ${trend.delta_hours > 0 ? '+' : ''}${trend.delta_hours} ${t.hUnit}`;
+
+    const regDelta = s.vs_regional_delta_hours_per_day;
+    const regCls = regDelta < -0.05 ? 'trend-down' : regDelta > 0.05 ? 'trend-up' : 'trend-flat';
+    const regBadge = s.vs_regional_pct !== null
+      ? `${regDelta > 0 ? '+' : ''}${s.vs_regional_pct}%`
+      : `${regDelta > 0 ? '+' : ''}${regDelta} ${t.hUnit}`;
+
+    const streakTxt = s.current_streak.type === 'outage'
+      ? t.kpiStreakOut(s.current_streak.days)
+      : t.kpiStreakClr(s.current_streak.days);
+
+    const cards = [
+      {
+        label: t.kpiTotal,
+        val: `${s.total_hours} ${t.hUnit}`,
+        sub: [el('span', { class: 'badge badge-on', text: t.kpiUptime(s.uptime_pct) })],
+      },
+      {
+        label: t.kpiAvgBlock,
+        val: s.total_outages ? `${s.avg_block_hours} ${t.hUnit}` : '0',
+        sub: [el('span', { text: s.total_outages ? t.kpiBlockSub(s.median_block_hours, s.min_block_hours, s.max_block_hours) : t.noOutages })],
+      },
+      {
+        label: t.kpiPeriod,
+        val: t.kpiEvery(s.median_gap_hours),
+        sub: [el('span', { text: t.kpiPeriodSub(s.outage_days, s.window_days, Math.round(s.outage_day_ratio * 100)) })],
+      },
+      {
+        label: t.kpiTrend,
+        val: trendText,
+        valClass: trendCls,
+        sub: [el('span', { class: 'mono', text: t.kpiTrendSub(trend.recent_avg, trend.prev_avg) })],
+      },
+      {
+        label: t.kpiRegional,
+        val: regBadge,
+        valClass: regCls,
+        sub: [el('span', { class: 'mono', text: t.kpiRegionalSub(s.avg_hours_per_day, s.regional_avg_hours_per_day) })],
+      },
+      {
+        label: t.kpiRevisions,
+        val: String(s.avg_revisions_per_published_day),
+        sub: [el('span', { text: streakTxt })],
+      },
+    ];
+
+    for (const c of cards) {
+      grid.appendChild(el('div', { class: 'card kpi' }, [
+        el('div', { class: 'kpi-label', text: c.label }),
+        el('div', { class: `kpi-val num ${c.valClass || ''}`, text: c.val }),
+        el('div', { class: 'kpi-sub' }, c.sub),
+      ]));
+    }
+  }
+
+  function renderMatrix(data) {
+    const t = tr();
+    const body = $('matrixBody');
+    body.replaceChildren();
+
+    // Forecast rows (reverse chronological so furthest is at top or tomorrow right next to today!)
+    // Putting tomorrow right above today creates a seamless timeline: future↑ / today / past↓
+    const fcDays = [...data.forecast.days].reverse();
+    body.appendChild(el('div', { class: 'matrix-divider', text: t.matDivFc }));
+    for (const fc of fcDays) {
+      const isOff = fc.source === 'official';
+      const cells = el('div', { class: 'matrix-cells' });
+      const offSlots = isOff ? spansToSlots(fc.likely_windows) : null;
+      for (let i = 0; i < 48; i++) {
+        const slotLbl = `${clock(i * 30)}–${clock((i + 1) * 30)}`;
+        const hrCls = i % 4 === 0 && i > 0 ? ' hr-mark' : '';
+        let cls = 'mcell fc' + hrCls;
+        let style = `background:${fcColor(fc.slot_probabilities[i])}`;
+        if (isOff) {
+          cls = (offSlots[i] ? 'mcell off' : 'mcell pub-on') + hrCls;
+          style = '';
+        }
+        const cell = el('div', { class: cls, style });
+        cell.addEventListener('mouseenter', (e) => {
+          const title = `${fmtDateShort(fc.date)} (${t.weekdays[fc.weekday]}) · ${slotLbl}`;
+          const lines = isOff
+            ? [[t.ttStatus, offSlots[i] ? t.outageWord : t.powerWord], [t.ttTotal, `${fc.expected_hours} ${t.hUnit}`]]
+            : [
+                [t.ttProb, `${Math.round(fc.slot_probabilities[i] * 100)}%`],
+                [t.ttExpected, `~${fc.expected_hours} ${t.hUnit} (${fc.low_hours}–${fc.high_hours})`],
+                [t.ttDayProb, `${Math.round(fc.outage_probability * 100)}%`],
+              ];
+          showTooltip(e, title, lines);
+        });
+        cell.addEventListener('mousemove', moveTooltip);
+        cell.addEventListener('mouseleave', hideTooltip);
+        cells.appendChild(cell);
+      }
+      const isWe = fc.weekday >= 5;
+      body.appendChild(el('div', { class: 'matrix-row is-forecast' }, [
+        el('div', { class: 'matrix-date' }, [
+          el('span', { text: fmtDateShort(fc.date) }),
+          el('span', { class: `wd ${isWe ? 'we' : ''}`, text: t.weekdays[fc.weekday] }),
+        ]),
+        cells,
+        el('div', { class: 'matrix-hrs' }, [
+          el('span', {
+            class: isOff ? 'badge badge-cyan' : 'badge badge-forecast',
+            style: 'padding:1px 6px;font-size:10px',
+            text: isOff ? `${fc.expected_hours}${t.hUnit}` : `~${fc.expected_hours}${t.hUnit}`,
+          }),
+        ]),
+      ]));
+    }
+
+    body.appendChild(el('div', { class: 'matrix-divider', text: t.matDivHist }));
+
+    // History rows (today first, going backwards)
+    let histRows = [...data.daily].filter(d => !d.is_tomorrow).reverse();
+    if (state.onlyPublished) histRows = histRows.filter(d => d.published);
+
+    for (const d of histRows) {
+      const slots = spansToSlots(d.spans);
+      const cells = el('div', { class: 'matrix-cells' });
+      for (let i = 0; i < 48; i++) {
+        const slotLbl = `${clock(i * 30)}–${clock((i + 1) * 30)}`;
+        const hrCls = i % 4 === 0 && i > 0 ? ' hr-mark' : '';
+        let cls = 'mcell' + hrCls;
+        if (slots[i]) cls = 'mcell off' + hrCls;
+        else if (d.published) cls = 'mcell pub-on' + hrCls;
+        const cell = el('div', { class: cls });
+        cell.addEventListener('mouseenter', (e) => {
+          showTooltip(e, `${fmtDateShort(d.date)} (${t.weekdays[d.weekday]}) · ${slotLbl}`, [
+            [t.ttStatus, slots[i] ? t.outageWord : (d.published ? t.powerWord : t.noGraphPublished)],
+            [t.ttTotal, `${d.hours} ${t.hUnit} (${fmtSpans(d.spans)})`],
+            [t.ttReg, `${d.regional_avg_hours} ${t.hUnit}`],
+            [t.ttRevs, d.published ? String(d.revisions) : '—'],
+          ]);
+        });
+        cell.addEventListener('mousemove', moveTooltip);
+        cell.addEventListener('mouseleave', hideTooltip);
+        cells.appendChild(cell);
+      }
+      if (d.is_today) {
+        const pct = (data.meta.now_minutes / 1440) * 100;
+        cells.appendChild(el('div', { class: 'now-needle', style: `left:${pct.toFixed(2)}%` }));
+      }
+      const isWe = d.weekday >= 5;
+      const hrsChildren = [
+        d.hours > 0
+          ? el('strong', { text: `${d.hours}${t.hUnit}` })
+          : el('span', { text: d.published ? `0${t.hUnit}` : '·' }),
+      ];
+      if (d.url) {
+        hrsChildren.push(el('a', { href: d.url, target: '_blank', rel: 'noopener', title: 'PNG', text: '↗' }));
+      }
+      body.appendChild(el('div', { class: `matrix-row ${d.is_today ? 'is-today' : ''}` }, [
+        el('div', { class: 'matrix-date' }, [
+          el('span', { text: d.is_today ? `${fmtDateShort(d.date)} ●` : fmtDateShort(d.date) }),
+          el('span', { class: `wd ${isWe ? 'we' : ''}`, text: t.weekdays[d.weekday] }),
+        ]),
+        cells,
+        el('div', { class: 'matrix-hrs' }, hrsChildren),
+      ]));
+    }
+  }
+
+  function renderDailyChart(data) {
+    const t = tr();
+    const container = $('dailyChart');
+    container.replaceChildren();
+
+    const hist = data.daily.filter(d => !d.is_tomorrow);
+    const fc = data.forecast.days;
+    const items = [
+      ...hist.map(d => ({
+        date: d.date,
+        weekday: d.weekday,
+        kind: 'hist',
+        hours: d.hours,
+        roll: d.rolling_7d_hours,
+        reg: d.regional_avg_hours,
+        revs: d.revisions,
+        spans: d.spans,
+        published: d.published,
+      })),
+      ...fc.map(d => ({
+        date: d.date,
+        weekday: d.weekday,
+        kind: d.source === 'official' ? 'official' : 'forecast',
+        hours: d.expected_hours,
+        low: d.low_hours,
+        high: d.high_hours,
+        prob: d.outage_probability,
+        windows: d.likely_windows,
+      })),
+    ];
+
+    const W = 1100, H = 250;
+    const pad = { top: 18, right: 18, bottom: 32, left: 40 };
+    const plotW = W - pad.left - pad.right;
+    const plotH = H - pad.top - pad.bottom;
+
+    const maxYRaw = Math.max(
+      4,
+      ...items.map(x => Math.max(x.hours || 0, x.high || 0, x.reg || 0, x.roll || 0))
+    );
+    const maxY = Math.ceil(maxYRaw / 2) * 2;
+
+    const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}` });
+    const defs = svgEl('defs');
+    const grad = svgEl('linearGradient', { id: 'barGrad', x1: '0', y1: '0', x2: '0', y2: '1' });
+    grad.appendChild(svgEl('stop', { offset: '0%', 'stop-color': '#fb7185' }));
+    grad.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#f97316', 'stop-opacity': '0.75' }));
+    defs.appendChild(grad);
+    svg.appendChild(defs);
+
+    const n = items.length;
+    const stepX = plotW / Math.max(1, n);
+    const xCenter = (i) => pad.left + (i + 0.5) * stepX;
+    const yVal = (v) => pad.top + plotH * (1 - v / maxY);
+
+    // Horizontal grid
+    const ticks = 4;
+    for (let i = 0; i <= ticks; i++) {
+      const v = (maxY / ticks) * i;
+      const y = yVal(v);
+      svg.appendChild(svgEl('line', { x1: pad.left, y1: y, x2: W - pad.right, y2: y, class: 'svg-grid' }));
+      const lbl = svgEl('text', { x: pad.left - 8, y: y + 3.5, 'text-anchor': 'end', class: 'svg-axis-text' });
+      lbl.textContent = `${v}${t.hUnit}`;
+      svg.appendChild(lbl);
+    }
+
+    // Forecast background tint & divider
+    const splitIdx = hist.length;
+    if (splitIdx < n) {
+      const splitX = pad.left + splitIdx * stepX;
+      svg.appendChild(svgEl('rect', {
+        x: splitX, y: pad.top, width: W - pad.right - splitX, height: plotH,
+        fill: 'rgba(167, 139, 250, 0.06)',
+      }));
+      svg.appendChild(svgEl('line', {
+        x1: splitX, y1: pad.top, x2: splitX, y2: pad.top + plotH,
+        stroke: 'rgba(167, 139, 250, 0.45)', 'stroke-width': 1.2, 'stroke-dasharray': '4 4',
+      }));
+    }
+
+    // Forecast confidence band (P15-P85)
+    const fcPts = items
+      .map((it, idx) => ({ ...it, idx }))
+      .filter(it => it.kind === 'forecast');
+    if (fcPts.length >= 2) {
+      const upper = fcPts.map(p => `${xCenter(p.idx).toFixed(1)},${yVal(p.high).toFixed(1)}`).join(' ');
+      const lower = [...fcPts].reverse().map(p => `${xCenter(p.idx).toFixed(1)},${yVal(p.low).toFixed(1)}`).join(' ');
+      svg.appendChild(svgEl('polygon', {
+        points: `${upper} ${lower}`,
+        fill: 'rgba(167, 139, 250, 0.22)',
+      }));
+    }
+
+    // Bars
+    const barW = Math.max(3, Math.min(20, stepX * 0.62));
+    items.forEach((it, idx) => {
+      const cx = xCenter(idx);
+      const y = yVal(it.hours);
+      const h = Math.max(it.hours > 0 ? 2 : 0, pad.top + plotH - y);
+      if (it.kind === 'hist' || it.kind === 'official') {
+        if (h > 0) {
+          svg.appendChild(svgEl('rect', {
+            x: cx - barW / 2, y, width: barW, height: h, rx: 3,
+            fill: it.kind === 'official' ? '#38bdf8' : 'url(#barGrad)',
+          }));
+        } else {
+          svg.appendChild(svgEl('rect', {
+            x: cx - barW / 2, y: pad.top + plotH - 2, width: barW, height: 2, rx: 1,
+            fill: it.published ? 'rgba(52, 211, 153, 0.45)' : 'rgba(148, 163, 184, 0.14)',
+          }));
+        }
+      }
+    });
+
+    // Regional average line (historical)
+    const regPath = hist.map((d, i) => `${i === 0 ? 'M' : 'L'}${xCenter(i).toFixed(1)},${yVal(d.regional_avg_hours).toFixed(1)}`).join(' ');
+    if (hist.length > 1) {
+      svg.appendChild(svgEl('path', {
+        d: regPath, fill: 'none', stroke: 'rgba(148, 163, 184, 0.65)',
+        'stroke-width': 1.5, 'stroke-dasharray': '4 3',
+      }));
+    }
+
+    // 7-day rolling trend line
+    const rollPath = hist.map((d, i) => `${i === 0 ? 'M' : 'L'}${xCenter(i).toFixed(1)},${yVal(d.rolling_7d_hours).toFixed(1)}`).join(' ');
+    if (hist.length > 1) {
+      svg.appendChild(svgEl('path', {
+        d: rollPath, fill: 'none', stroke: '#38bdf8', 'stroke-width': 2.2,
+      }));
+    }
+
+    // Forecast expected line + dots
+    if (fcPts.length) {
+      const fcLinePts = [];
+      if (hist.length > 0) {
+        fcLinePts.push([xCenter(hist.length - 1), yVal(hist[hist.length - 1].rolling_7d_hours)]);
+      }
+      for (const p of fcPts) fcLinePts.push([xCenter(p.idx), yVal(p.hours)]);
+      const dStr = fcLinePts.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+      svg.appendChild(svgEl('path', {
+        d: dStr, fill: 'none', stroke: '#a78bfa', 'stroke-width': 2.2, 'stroke-dasharray': '5 3',
+      }));
+      for (const p of fcPts) {
+        svg.appendChild(svgEl('circle', {
+          cx: xCenter(p.idx), cy: yVal(p.hours), r: 3.5, fill: '#c4b5fd', stroke: '#0f172a', 'stroke-width': 1.5,
+        }));
+      }
+    }
+
+    // X-axis labels
+    const labelEvery = Math.max(1, Math.ceil(n / 11));
+    items.forEach((it, idx) => {
+      if (idx % labelEvery === 0 || idx === splitIdx - 1 || idx === n - 1) {
+        const txt = svgEl('text', {
+          x: xCenter(idx), y: H - 10, 'text-anchor': 'middle', class: 'svg-axis-text',
+          fill: it.kind === 'forecast' ? '#a78bfa' : '#64748b',
+        });
+        txt.textContent = fmtDateShort(it.date);
+        svg.appendChild(txt);
+      }
+    });
+
+    // Invisible hover columns
+    items.forEach((it, idx) => {
+      const hit = svgEl('rect', {
+        x: pad.left + idx * stepX, y: pad.top, width: stepX, height: plotH,
+        fill: 'transparent', style: 'cursor:crosshair',
+      });
+      hit.addEventListener('mouseenter', (e) => {
+        hit.setAttribute('fill', 'rgba(148, 163, 184, 0.08)');
+        const title = `${fmtDateShort(it.date)} (${t.weekdaysFull[it.weekday]})`;
+        if (it.kind === 'hist') {
+          showTooltip(e, title, [
+            [t.ttTotal, `${it.hours} ${t.hUnit}`],
+            [t.ttRoll, `${it.roll} ${t.hUnit}`],
+            [t.ttReg, `${it.reg} ${t.hUnit}`],
+            [t.ttRevs, it.published ? String(it.revs) : t.noGraphPublished],
+          ]);
+        } else if (it.kind === 'official') {
+          showTooltip(e, `${title} · ${t.officialBadge}`, [
+            [t.ttTotal, `${it.hours} ${t.hUnit}`],
+          ]);
+        } else {
+          showTooltip(e, `${title} · ${t.forecastBadge}`, [
+            [t.ttExpected, `~${it.hours} ${t.hUnit} (${it.low}–${it.high})`],
+            [t.ttDayProb, `${Math.round(it.prob * 100)}%`],
+          ]);
+        }
+      });
+      hit.addEventListener('mousemove', moveTooltip);
+      hit.addEventListener('mouseleave', () => {
+        hit.setAttribute('fill', 'transparent');
+        hideTooltip();
+      });
+      svg.appendChild(hit);
+    });
+
+    container.appendChild(svg);
+  }
+
+  function renderHourlyProfile(data) {
+    const t = tr();
+    const container = $('hourlyChart');
+    container.replaceChildren();
+    const slots = data.hourly_profile.slots;
+
+    const W = 640, H = 200;
+    const pad = { top: 14, right: 12, bottom: 26, left: 38 };
+    const plotW = W - pad.left - pad.right;
+    const plotH = H - pad.top - pad.bottom;
+
+    const maxPct = Math.max(25, Math.ceil(Math.max(...slots.map(s => Math.max(s.weighted_pct, s.regional_pct))) / 10) * 10);
+    const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}` });
+    const stepX = plotW / 48;
+    const xAt = (i) => pad.left + (i + 0.5) * stepX;
+    const yAt = (v) => pad.top + plotH * (1 - v / maxPct);
+
+    for (let i = 0; i <= 4; i++) {
+      const v = Math.round((maxPct / 4) * i);
+      const y = yAt(v);
+      svg.appendChild(svgEl('line', { x1: pad.left, y1: y, x2: W - pad.right, y2: y, class: 'svg-grid' }));
+      const lbl = svgEl('text', { x: pad.left - 6, y: y + 3.5, 'text-anchor': 'end', class: 'svg-axis-text' });
+      lbl.textContent = `${v}%`;
+      svg.appendChild(lbl);
+    }
+
+    // Bars
+    const bw = Math.max(3, stepX * 0.72);
+    slots.forEach((s, i) => {
+      const y = yAt(s.weighted_pct);
+      const h = pad.top + plotH - y;
+      const color = s.weighted_pct >= maxPct * 0.65 ? '#fb7185'
+        : s.weighted_pct >= maxPct * 0.3 ? '#f97316' : 'rgba(251, 191, 36, 0.55)';
+      const rect = svgEl('rect', {
+        x: xAt(i) - bw / 2, y, width: bw, height: Math.max(1, h), rx: 2, fill: color,
+      });
+      svg.appendChild(rect);
+    });
+
+    // Regional line
+    const regD = slots.map((s, i) => `${i === 0 ? 'M' : 'L'}${xAt(i).toFixed(1)},${yAt(s.regional_pct).toFixed(1)}`).join(' ');
+    svg.appendChild(svgEl('path', { d: regD, fill: 'none', stroke: '#38bdf8', 'stroke-width': 1.8 }));
+
+    // X ticks every 3 hours
+    for (let hr = 0; hr <= 24; hr += 3) {
+      const x = pad.left + (hr / 24) * plotW;
+      const lbl = svgEl('text', { x, y: H - 7, 'text-anchor': 'middle', class: 'svg-axis-text' });
+      lbl.textContent = `${String(hr).padStart(2, '0')}:00`;
+      svg.appendChild(lbl);
+    }
+
+    // Hover targets
+    slots.forEach((s, i) => {
+      const hit = svgEl('rect', {
+        x: pad.left + i * stepX, y: pad.top, width: stepX, height: plotH,
+        fill: 'transparent', style: 'cursor:crosshair',
+      });
+      hit.addEventListener('mouseenter', (e) => {
+        hit.setAttribute('fill', 'rgba(148,163,184,0.12)');
+        showTooltip(e, `${clock(i * 30)}–${clock((i + 1) * 30)}`, [
+          [`${t.legQueueProb} ${state.queue}`, `${s.weighted_pct}%`],
+          [t.legRegProb, `${s.regional_pct}%`],
+        ]);
+      });
+      hit.addEventListener('mousemove', moveTooltip);
+      hit.addEventListener('mouseleave', () => {
+        hit.setAttribute('fill', 'transparent');
+        hideTooltip();
+      });
+      svg.appendChild(hit);
+    });
+
+    container.appendChild(svg);
+
+    // Peak & Safe windows pills
+    const peakWrap = $('peakWindows');
+    peakWrap.replaceChildren();
+    if (data.hourly_profile.peak_windows.length) {
+      for (const w of data.hourly_profile.peak_windows) {
+        peakWrap.appendChild(el('span', { class: 'win-chip risk', text: `${w.label} · ${w.avg_pct}%` }));
+      }
+    } else {
+      peakWrap.appendChild(el('span', { style: 'color:var(--muted);font-size:12px', text: t.noRiskWindows }));
+    }
+
+    const safeWrap = $('safeWindows');
+    safeWrap.replaceChildren();
+    for (const w of data.hourly_profile.safest_daytime_windows) {
+      safeWrap.appendChild(el('span', { class: 'win-chip safe', text: `${w.label} · ${w.avg_pct}%` }));
+    }
+  }
+
+  function renderForecastList(data) {
+    const t = tr();
+    const list = $('forecastList');
+    list.replaceChildren();
+
+    for (const fc of data.forecast.days) {
+      const isOff = fc.source === 'official';
+      const strip = el('div', { class: 'fc-mini-strip' });
+      const offSlots = isOff ? spansToSlots(fc.likely_windows) : null;
+      for (let i = 0; i < 48; i++) {
+        const bg = isOff
+          ? (offSlots[i] ? '#fb7185' : 'rgba(52,211,153,0.18)')
+          : fcColor(fc.slot_probabilities[i]);
+        strip.appendChild(el('div', { style: `background:${bg}` }));
+      }
+
+      const winNodes = [];
+      const wins = isOff
+        ? fc.likely_windows.map(([a, b]) => `${clock(a)}–${clock(b)}`)
+        : (fc.risk_windows && fc.risk_windows.length
+            ? fc.risk_windows.map(w => w.label)
+            : fc.likely_windows.map(([a, b]) => `${clock(a)}–${clock(b)}`));
+      if (wins.length) {
+        for (const w of wins) {
+          winNodes.push(el('span', { class: `fc-win-tag ${isOff ? 'off' : ''}`, text: w }));
+        }
+      } else {
+        winNodes.push(el('span', { text: t.noOutages }));
+      }
+
+      list.appendChild(el('div', { class: `fc-item ${isOff ? 'official' : ''}` }, [
+        el('div', {}, [
+          el('div', { class: 'fc-day-name', text: t.weekdaysFull[fc.weekday] }),
+          el('div', { class: 'fc-day-date', text: fmtDateShort(fc.date) }),
+        ]),
+        el('div', {}, [
+          strip,
+          el('div', { class: 'fc-windows' }, winNodes),
+        ]),
+        el('div', { class: 'fc-right' }, [
+          el('div', { class: 'fc-hrs', text: isOff ? `${fc.expected_hours} ${t.hUnit}` : `~${fc.expected_hours} ${t.hUnit}` }),
+          el('div', {
+            class: 'fc-range',
+            text: isOff ? t.officialBadge : `${fc.low_hours}–${fc.high_hours} · ${Math.round(fc.outage_probability * 100)}%`,
+          }),
+        ]),
+      ]));
+    }
+
+    $('modelNote').textContent = t.modelNote(data.forecast);
+  }
+
+  function renderDistributions(data) {
+    const t = tr();
+    const { durations, gaps, weekdays } = data.distributions;
+
+    const renderBars = (node, rows, unitSuffix, fillCls) => {
+      node.replaceChildren();
+      const maxV = Math.max(1, ...rows.map(r => r.val));
+      for (const r of rows) {
+        const pct = Math.round((r.val / maxV) * 100);
+        node.appendChild(el('div', { class: 'hbar-row' }, [
+          el('div', { class: 'hbar-label', text: r.label }),
+          el('div', { class: 'hbar-track' }, [
+            el('div', { class: `hbar-fill ${fillCls}`, style: `width:${pct}%` }),
+          ]),
+          el('div', { class: 'hbar-val', text: `${r.display}${unitSuffix}` }),
+        ]));
+      }
+    };
+
+    renderBars(
+      $('durDist'),
+      durations.map(d => ({ label: `${d.label} ${t.hUnit}`, val: d.count, display: d.count })),
+      '',
+      'outage'
+    );
+    renderBars(
+      $('gapDist'),
+      gaps.map(g => ({ label: `${g.label} ${t.hUnit}`, val: g.count, display: g.count })),
+      '',
+      ''
+    );
+    renderBars(
+      $('wdDist'),
+      weekdays.map(w => ({ label: t.weekdays[w.weekday], val: w.avg_hours, display: w.avg_hours.toFixed(1) })),
+      ` ${t.hUnit}`,
+      'amber'
+    );
+  }
+
+  function renderQueueComparison(data) {
+    const t = tr();
+    const wrap = $('queueCompare');
+    wrap.replaceChildren();
+    const rows = data.queue_comparison;
+    const maxH = Math.max(1, ...rows.map(r => r.total_hours));
+    for (const r of rows) {
+      const pct = Math.round((r.total_hours / maxH) * 100);
+      const row = el('div', {
+        class: `q-row ${r.is_selected ? 'selected' : ''}`,
+        onclick: () => {
+          state.queue = r.queue;
+          $('queueSelect').value = r.queue;
+          updateUrl();
+          loadDashboard();
+        },
+      }, [
+        el('div', { class: 'q-name', text: r.queue }),
+        el('div', { class: 'hbar-track' }, [
+          el('div', {
+            class: `hbar-fill ${r.is_selected ? 'amber' : ''}`,
+            style: `width:${pct}%`,
+          }),
+        ]),
+        el('div', { class: 'hbar-val', text: `${r.total_hours} ${t.hUnit}` }),
+      ]);
+      wrap.appendChild(row);
+    }
+  }
+
+  function renderLogTable(data) {
+    const t = tr();
+    const tbody = $('logTableBody');
+    tbody.replaceChildren();
+    let rows = [...data.daily].reverse();
+    if (state.onlyOutages) rows = rows.filter(d => d.hours > 0);
+    else rows = rows.filter(d => d.published);
+
+    if (!rows.length) {
+      tbody.appendChild(el('tr', {}, [
+        el('td', { colspan: '6', style: 'text-align:center;color:var(--muted);padding:20px', text: t.noData }),
+      ]));
+      return;
+    }
+
+    for (const d of rows) {
+      const spansCell = el('td');
+      if (d.spans.length) {
+        for (const [a, b] of d.spans) {
+          spansCell.appendChild(el('span', { class: 'span-pill', text: `${clock(a)}–${clock(b)}` }));
+        }
+      } else {
+        spansCell.appendChild(el('span', { style: 'color:var(--muted-2)', text: t.noOutages }));
+      }
+
+      tbody.appendChild(el('tr', {}, [
+        el('td', { class: 'mono', style: 'white-space:nowrap' }, [
+          el('span', { text: `${d.date} ` }),
+          el('span', { style: 'color:var(--muted)', text: t.weekdays[d.weekday] }),
+        ]),
+        spansCell,
+        el('td', { class: 'mono', style: `text-align:right;font-weight:${d.hours > 0 ? 700 : 400};color:${d.hours > 0 ? 'var(--text-bright)' : 'var(--muted-2)'}`, text: `${d.hours} ${t.hUnit}` }),
+        el('td', { class: 'mono', style: 'text-align:right;color:var(--muted)', text: `${d.regional_avg_hours} ${t.hUnit}` }),
+        el('td', { class: 'mono', style: 'text-align:right;color:var(--muted)', text: String(d.revisions) }),
+        el('td', { style: 'text-align:right' }, [
+          d.url ? el('a', { href: d.url, target: '_blank', rel: 'noopener', style: 'color:var(--cyan);text-decoration:none;font-size:11.5px', text: 'PNG ↗' }) : '',
+        ]),
+      ]));
+    }
+  }
+
+  function renderAll() {
+    if (!state.data) return;
+    applyStaticLabels();
+    renderHero(state.data);
+    renderKpis(state.data);
+    renderMatrix(state.data);
+    renderDailyChart(state.data);
+    renderHourlyProfile(state.data);
+    renderForecastList(state.data);
+    renderDistributions(state.data);
+    renderQueueComparison(state.data);
+    renderLogTable(state.data);
+
+    const syncedLocal = state.data.meta.synced_at
+      ? new Date(state.data.meta.synced_at).toLocaleString(state.lang === 'uk' ? 'uk-UA' : 'ru-RU')
+      : null;
+    $('footerMeta').textContent = tr().footerSynced(syncedLocal, state.data.meta.archived_days_count);
+  }
+
+  function updateUrl() {
+    const params = new URLSearchParams();
+    params.set('queue', state.queue);
+    params.set('days', state.days);
+    history.replaceState(null, '', `?${params.toString()}`);
+  }
+
+  async function loadDashboard() {
+    $('loadingBar').classList.add('active');
+    try {
+      const res = await fetch(`/api/dashboard?queue=${encodeURIComponent(state.queue)}&days=${encodeURIComponent(state.days)}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      state.data = data;
+
+      // Populate queue selector once
+      const sel = $('queueSelect');
+      if (!sel.options.length) {
+        for (const q of data.meta.queues) {
+          sel.appendChild(el('option', { value: q, text: `⚡ ${q}` }));
+        }
+      }
+      sel.value = data.meta.queue;
+      renderAll();
+    } catch (err) {
+      showToast(String(err));
+    } finally {
+      $('loadingBar').classList.remove('active');
+    }
+  }
+
+  // Controls wiring
+  $('queueSelect').addEventListener('change', (e) => {
+    state.queue = e.target.value;
+    updateUrl();
+    loadDashboard();
+  });
+
+  $('rangeSeg').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-days]');
+    if (!btn) return;
+    state.days = btn.dataset.days;
+    updateUrl();
+    loadDashboard();
+  });
+
+  $('langSeg').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-lang]');
+    if (!btn) return;
+    state.lang = btn.dataset.lang;
+    localStorage.setItem('volyn_lang', state.lang);
+    renderAll();
+  });
+
+  $('onlyPublishedToggle').addEventListener('change', (e) => {
+    state.onlyPublished = e.target.checked;
+    if (state.data) renderMatrix(state.data);
+  });
+
+  $('onlyOutagesToggle').addEventListener('change', (e) => {
+    state.onlyOutages = e.target.checked;
+    if (state.data) renderLogTable(state.data);
+  });
+
+  $('icalBtn').addEventListener('click', async () => {
+    const url = `${location.origin}/volyn-3-1.ics`;
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast(tr().icalCopied);
+    } catch {
+      window.open('/volyn-3-1.ics', '_blank');
+    }
+  });
+
+  $('syncBtn').addEventListener('click', async () => {
+    const btn = $('syncBtn');
+    btn.disabled = true;
+    $('tSyncBtn').textContent = tr().syncing;
+    try {
+      const res = await fetch('/api/sync', { method: 'POST' });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error || 'Sync failed');
+      if (body.rate_limited) {
+        showToast(tr().rateLimitedToast(body.retry_after));
+      } else {
+        showToast(tr().syncedToast(body.downloaded || 0));
+        await loadDashboard();
+      }
+    } catch {
+      showToast(tr().syncErrorToast);
+    } finally {
+      btn.disabled = false;
+      $('tSyncBtn').textContent = tr().syncBtn;
+    }
+  });
+
+  // Initial load + periodic refresh every 5 min
+  loadDashboard();
+  setInterval(loadDashboard, 5 * 60 * 1000);
+})();
+</script>
+</body>
+</html>

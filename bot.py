@@ -15,6 +15,7 @@ SOURCE = 'https://energy.volyn.ua/spozhyvacham/perervy-u-elektropostachanni/hraf
 TZ = ZoneInfo('Europe/Kyiv')
 STATE = Path('.state/state.json')
 ON, OFF, WHITE = (185, 200, 215), (68, 110, 155), (255, 255, 255)
+QUEUES = tuple(f'{group}.{sub}' for group in range(1, 7) for sub in (1, 2))
 
 
 def get(url):
@@ -46,7 +47,7 @@ def intervals(slots):
     return result
 
 
-def parse_png(data, queue='3.1'):
+def parse_all_queues(data):
     im = Image.open(io.BytesIO(data)).convert('RGB')
     if im.size != (1750, 2250):
         raise ValueError('Unknown graph size; manual review required')
@@ -71,11 +72,16 @@ def parse_png(data, queue='3.1'):
                 values.append(samples[0] == OFF)
             half.append(values)
         rows.append(half)
-    group, sub = map(int, queue.split('.'))
-    if not 1 <= group <= 6 or sub not in (1, 2):
+    return {
+        queue: intervals(rows[0][index] + rows[1][index])
+        for index, queue in enumerate(QUEUES)
+    }
+
+
+def parse_png(data, queue='3.1'):
+    if queue not in QUEUES:
         raise ValueError('Invalid queue')
-    index = (group - 1) * 2 + sub - 1
-    return intervals(rows[0][index] + rows[1][index])
+    return parse_all_queues(data)[queue]
 
 
 def clock(minutes):

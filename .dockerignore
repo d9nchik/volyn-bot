@@ -1,4 +1,6 @@
 *
 !requirements.txt
 !bot.py
+!history.py
 !worker.py
+!dashboard.html

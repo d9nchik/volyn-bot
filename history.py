@@ -18,7 +18,7 @@ FORECAST_DAYS = 7
 FORECAST_HALF_LIFE = 10.0
 
 _SYNC_LOCK = Lock()
-_LAST_MANUAL_SYNC = 0.0
+_LAST_MANUAL_SYNC = None
 
 
 def history_path():
@@ -245,7 +245,7 @@ def sync_history(now=None, max_pages=10, lookback_days=120, full=False):
 def sync_history_rate_limited(min_interval_seconds=60, **kwargs):
     global _LAST_MANUAL_SYNC
     now_mono = time.monotonic()
-    if now_mono - _LAST_MANUAL_SYNC < min_interval_seconds:
+    if _LAST_MANUAL_SYNC is not None and now_mono - _LAST_MANUAL_SYNC < min_interval_seconds:
         store = load_history()
         return {
             'rate_limited': True,

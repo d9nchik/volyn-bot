@@ -125,7 +125,8 @@ class DashboardTests(unittest.TestCase):
         with (
             TemporaryDirectory() as directory,
             patch.object(bot, 'STATE', Path(directory) / 'state.json'),
-            patch.object(history, '_LAST_MANUAL_SYNC', 0.0),
+            patch.object(history, '_LAST_MANUAL_SYNC', None),
+            patch.object(history.time, 'monotonic', return_value=12.0),
         ):
             history.save_history({'version': 1, 'synced_at': '2026-12-06T08:00:00Z', 'days': days_store})
 

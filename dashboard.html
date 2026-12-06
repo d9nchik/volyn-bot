@@ -2,9 +2,14 @@
 <html lang="uk">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080d18">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Світло 3.1">
 <title>Світло Волинь · Дашборд відключень</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="apple-touch-icon" href="/favicon.svg">
 <style>
   :root {
     --bg: #080d18;
@@ -34,7 +39,7 @@
     --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   }
 
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
     margin: 0;
     padding: 0;
@@ -44,6 +49,7 @@
     font-size: 14px;
     line-height: 1.45;
     -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
   }
 
   body::before {
@@ -62,7 +68,7 @@
     z-index: 1;
     max-width: 1360px;
     margin: 0 auto;
-    padding: 0 20px 56px;
+    padding: 0 20px calc(56px + env(safe-area-inset-bottom, 0px));
   }
 
   /* Header */
@@ -71,7 +77,7 @@
     top: 0;
     z-index: 40;
     margin: 0 -20px 20px;
-    padding: 12px 20px;
+    padding: calc(12px + env(safe-area-inset-top, 0px)) 20px 12px;
     background: rgba(8, 13, 24, 0.84);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
@@ -205,6 +211,7 @@
 
   /* Grid & Cards */
   .grid { display: grid; gap: 16px; margin-bottom: 16px; }
+  .grid > * { min-width: 0; }
   .grid-hero { grid-template-columns: 1.45fr 1fr; }
   .grid-kpi { grid-template-columns: repeat(6, 1fr); }
   .grid-2 { grid-template-columns: 1.25fr 1fr; }
@@ -212,6 +219,7 @@
   .grid-bottom { grid-template-columns: 0.95fr 1.55fr; }
 
   .card {
+    min-width: 0;
     background: linear-gradient(180deg, rgba(22, 34, 58, 0.82), rgba(15, 23, 42, 0.92));
     border: 1px solid var(--border);
     border-radius: var(--radius);
@@ -757,11 +765,117 @@
     .window-pills { grid-template-columns: 1fr; }
     .fc-item { grid-template-columns: 92px 1fr 78px; }
   }
-  @media (max-width: 520px) {
-    .app { padding: 0 12px 40px; }
-    .topbar { margin: 0 -12px 14px; padding: 10px 12px; }
-    .card { padding: 14px; }
-    .kpi-val { font-size: 20px; }
+  @media (max-width: 640px) {
+    .app { padding: 0 12px calc(36px + env(safe-area-inset-bottom, 0px)); }
+    .topbar {
+      position: static;
+      margin: 0 -12px 14px;
+      padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px;
+    }
+    .topbar-inner { gap: 10px; }
+    .brand { width: 100%; }
+    .brand-logo { width: 34px; height: 34px; }
+    .brand-title { font-size: 15px; }
+    .brand-sub { font-size: 11.5px; gap: 6px; flex-wrap: wrap; }
+
+    .controls {
+      width: 100%;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+      gap: 6px;
+    }
+    .controls::-webkit-scrollbar { display: none; }
+    .controls > * { flex: none; }
+    .seg button { padding: 7px 10px; font-size: 12.5px; min-height: 34px; touch-action: manipulation; }
+    button.ctrl-btn { padding: 7px 11px; font-size: 12.5px; min-height: 36px; touch-action: manipulation; }
+    /* Prevent iOS Safari auto-zoom on <select> focus (requires >=16px) */
+    select.ctrl-select { font-size: 16px; padding: 5px 10px; min-height: 36px; touch-action: manipulation; }
+
+    .grid { gap: 12px; margin-bottom: 12px; }
+    .card { padding: 14px 13px; border-radius: 14px; }
+    .card-head { margin-bottom: 11px; gap: 8px; }
+    .card-title { font-size: 13.5px; }
+    .card-sub { font-size: 11.5px; }
+
+    .live-state { font-size: 17.5px; }
+    .next-big { font-size: 19px; }
+    .next-detail { font-size: 12px; }
+    .day-strip-meta { font-size: 11.5px; gap: 7px; flex-wrap: wrap; }
+    .timeline-24 { height: 28px; gap: 1px; padding: 3px 2px; }
+    .axis-24 { font-size: 9.5px; }
+    .cycle-row { flex-wrap: wrap; gap: 3px 10px; font-size: 11.5px; }
+
+    .kpi { padding: 12px; gap: 4px; }
+    .kpi-label { font-size: 10px; }
+    .kpi-val { font-size: 19px; }
+    .kpi-sub { font-size: 11px; }
+
+    /* Fit entire 24/7 matrix into 390px iPhone screen with ZERO horizontal scroll */
+    .matrix-wrap { overflow-x: visible; }
+    .matrix-scroll { max-height: 430px; padding-right: 0; }
+    .matrix-header, .matrix-row, .matrix-divider {
+      min-width: 0;
+      width: 100%;
+    }
+    .matrix-header, .matrix-row {
+      grid-template-columns: 56px 1fr 44px;
+      gap: 6px;
+    }
+    .matrix-hours-axis {
+      grid-template-columns: repeat(6, 1fr);
+    }
+    .matrix-hours-axis span:nth-child(even) { display: none; }
+    .matrix-date { font-size: 10.5px; gap: 3px; }
+    .matrix-date .wd { font-size: 9.5px; }
+    .matrix-cells { gap: 1px; height: 18px; }
+    .mcell { border-radius: 1px; }
+    .matrix-hrs { font-size: 10.5px; gap: 3px; }
+    .matrix-hrs a { display: none; }
+    .legend-row { gap: 8px 12px; font-size: 11px; }
+
+    /* 2-row forecast card layout for 390px */
+    .fc-item {
+      grid-template-columns: 1fr auto;
+      grid-template-areas: "day right" "bar bar";
+      gap: 8px 10px;
+      padding: 10px 11px;
+    }
+    .fc-item > :nth-child(1) { grid-area: day; display: flex; align-items: baseline; gap: 7px; }
+    .fc-item > :nth-child(2) { grid-area: bar; }
+    .fc-item > :nth-child(3) { grid-area: right; }
+    .fc-mini-strip { height: 12px; margin-bottom: 6px; }
+    .fc-hrs { font-size: 13.5px; }
+
+    /* Compact mobile history table without horizontal overflow */
+    .col-hide-sm { display: none; }
+    table.log-table { font-size: 11.5px; }
+    table.log-table th { padding: 7px 6px; font-size: 10px; }
+    table.log-table td { padding: 7px 6px; }
+    .span-pill { font-size: 10.5px; padding: 2px 5px; margin: 1px 3px 1px 0; }
+
+    .q-row { padding: 6px; min-height: 36px; }
+    .hbar-row { grid-template-columns: 54px 1fr 50px; gap: 6px; }
+
+    /* Touch bottom-sheet tooltip on mobile */
+    .tooltip.touch-mode {
+      left: 12px !important;
+      right: 12px !important;
+      top: auto !important;
+      bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+      max-width: none;
+      padding: 12px 14px;
+      border-radius: 14px;
+      pointer-events: auto;
+    }
+    .toast {
+      left: 12px;
+      right: 12px;
+      bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+      text-align: center;
+    }
   }
 </style>
 </head>
@@ -1032,8 +1146,8 @@
               <th id="tColDate">Дата</th>
               <th id="tColSpans">Інтервали</th>
               <th id="tColHrs" style="text-align:right">Годин</th>
-              <th id="tColReg" style="text-align:right">Волинь</th>
-              <th id="tColRev" style="text-align:right">Змін</th>
+              <th id="tColReg" class="col-hide-sm" style="text-align:right">Волинь</th>
+              <th id="tColRev" class="col-hide-sm" style="text-align:right">Змін</th>
               <th></th>
             </tr>
           </thead>
@@ -1329,6 +1443,19 @@
     return `${String(d).padStart(2, '0')} ${tr().monthsShort[m - 1]}`;
   }
 
+  function fmtDateCompact(iso) {
+    const [, m, d] = iso.split('-');
+    return `${d}.${m}`;
+  }
+
+  function isNarrow() {
+    return window.innerWidth <= 640;
+  }
+
+  function isTouchLike() {
+    return window.matchMedia && window.matchMedia('(hover: none), (pointer: coarse)').matches;
+  }
+
   function fmtSpans(spans) {
     if (!spans || !spans.length) return tr().noOutages;
     return spans.map(([a, b]) => `${clock(a)}–${clock(b)}`).join(', ');
@@ -1368,9 +1495,11 @@
     return node;
   }
 
-  // Tooltip
+  // Tooltip (desktop hover + mobile tap bottom-sheet)
   const tooltip = $('tooltip');
-  function showTooltip(evt, title, lines) {
+  let activeInspectCleanup = null;
+
+  function showTooltip(evt, title, lines, touchMode = false) {
     tooltip.replaceChildren();
     tooltip.appendChild(el('div', { class: 'tt-title', text: title }));
     for (const [label, val] of lines) {
@@ -1379,10 +1508,12 @@
         el('strong', { text: String(val) }),
       ]));
     }
+    tooltip.classList.toggle('touch-mode', touchMode || isNarrow());
     tooltip.classList.add('show');
-    moveTooltip(evt);
+    if (!touchMode && !isNarrow() && evt) moveTooltip(evt);
   }
   function moveTooltip(evt) {
+    if (tooltip.classList.contains('touch-mode')) return;
     const pad = 14;
     let x = evt.clientX + pad;
     let y = evt.clientY + pad;
@@ -1392,7 +1523,49 @@
     tooltip.style.left = Math.max(8, x) + 'px';
     tooltip.style.top = Math.max(8, y) + 'px';
   }
-  function hideTooltip() { tooltip.classList.remove('show'); }
+  function hideTooltip() {
+    tooltip.classList.remove('show', 'touch-mode');
+    if (activeInspectCleanup) {
+      const fn = activeInspectCleanup;
+      activeInspectCleanup = null;
+      fn();
+    }
+  }
+  function bindInspect(node, getPayload, onEnter, onLeave) {
+    node.addEventListener('mouseenter', (e) => {
+      if (isTouchLike()) return;
+      const p = getPayload();
+      if (!p) return;
+      if (onEnter) onEnter();
+      showTooltip(e, p.title, p.lines, false);
+    });
+    node.addEventListener('mousemove', (e) => {
+      if (!isTouchLike()) moveTooltip(e);
+    });
+    node.addEventListener('mouseleave', () => {
+      if (isTouchLike()) return;
+      if (onLeave) onLeave();
+      hideTooltip();
+    });
+    node.addEventListener('click', (e) => {
+      const p = getPayload();
+      if (!p) return;
+      e.stopPropagation();
+      if (activeInspectCleanup) {
+        activeInspectCleanup();
+        activeInspectCleanup = null;
+      }
+      if (onEnter) onEnter();
+      activeInspectCleanup = onLeave || null;
+      showTooltip(e, p.title, p.lines, true);
+    });
+  }
+  document.addEventListener('click', (e) => {
+    if (tooltip.classList.contains('show') && !tooltip.contains(e.target)) {
+      hideTooltip();
+    }
+  });
+  tooltip.addEventListener('click', hideTooltip);
 
   let toastTimer = null;
   function showToast(msg) {
@@ -1582,19 +1755,21 @@
         style = `background:${fcColor(forecastSlots[i])}`;
       }
       const node = el('div', { class: cls, style });
-      node.addEventListener('mouseenter', (e) => {
+      bindInspect(node, () => {
         if (slots) {
-          showTooltip(e, `${fmtDateShort(dateIso)} · ${slotLabel}`, [
-            [t.ttStatus, slots[i] ? t.outageWord : t.powerWord],
-          ]);
-        } else if (forecastSlots) {
-          showTooltip(e, `${fmtDateShort(dateIso)} · ${slotLabel}`, [
-            [t.ttProb, `${Math.round(forecastSlots[i] * 100)}%`],
-          ]);
+          return {
+            title: `${fmtDateShort(dateIso)} · ${slotLabel}`,
+            lines: [[t.ttStatus, slots[i] ? t.outageWord : t.powerWord]],
+          };
         }
+        if (forecastSlots) {
+          return {
+            title: `${fmtDateShort(dateIso)} · ${slotLabel}`,
+            lines: [[t.ttProb, `${Math.round(forecastSlots[i] * 100)}%`]],
+          };
+        }
+        return null;
       });
-      node.addEventListener('mousemove', moveTooltip);
-      node.addEventListener('mouseleave', hideTooltip);
       container.appendChild(node);
     }
     if (nowMinutes !== null && nowMinutes !== undefined) {
@@ -1672,11 +1847,11 @@
 
   function renderMatrix(data) {
     const t = tr();
+    const compact = isNarrow();
     const body = $('matrixBody');
     body.replaceChildren();
 
-    // Forecast rows (reverse chronological so furthest is at top or tomorrow right next to today!)
-    // Putting tomorrow right above today creates a seamless timeline: future↑ / today / past↓
+    // Forecast rows (reverse chronological so tomorrow sits right above today)
     const fcDays = [...data.forecast.days].reverse();
     body.appendChild(el('div', { class: 'matrix-divider', text: t.matDivFc }));
     for (const fc of fcDays) {
@@ -1693,32 +1868,29 @@
           style = '';
         }
         const cell = el('div', { class: cls, style });
-        cell.addEventListener('mouseenter', (e) => {
-          const title = `${fmtDateShort(fc.date)} (${t.weekdays[fc.weekday]}) · ${slotLbl}`;
-          const lines = isOff
+        bindInspect(cell, () => ({
+          title: `${fmtDateShort(fc.date)} (${t.weekdays[fc.weekday]}) · ${slotLbl}`,
+          lines: isOff
             ? [[t.ttStatus, offSlots[i] ? t.outageWord : t.powerWord], [t.ttTotal, `${fc.expected_hours} ${t.hUnit}`]]
             : [
                 [t.ttProb, `${Math.round(fc.slot_probabilities[i] * 100)}%`],
                 [t.ttExpected, `~${fc.expected_hours} ${t.hUnit} (${fc.low_hours}–${fc.high_hours})`],
                 [t.ttDayProb, `${Math.round(fc.outage_probability * 100)}%`],
-              ];
-          showTooltip(e, title, lines);
-        });
-        cell.addEventListener('mousemove', moveTooltip);
-        cell.addEventListener('mouseleave', hideTooltip);
+              ],
+        }));
         cells.appendChild(cell);
       }
       const isWe = fc.weekday >= 5;
       body.appendChild(el('div', { class: 'matrix-row is-forecast' }, [
         el('div', { class: 'matrix-date' }, [
-          el('span', { text: fmtDateShort(fc.date) }),
+          el('span', { text: compact ? fmtDateCompact(fc.date) : fmtDateShort(fc.date) }),
           el('span', { class: `wd ${isWe ? 'we' : ''}`, text: t.weekdays[fc.weekday] }),
         ]),
         cells,
         el('div', { class: 'matrix-hrs' }, [
           el('span', {
             class: isOff ? 'badge badge-cyan' : 'badge badge-forecast',
-            style: 'padding:1px 6px;font-size:10px',
+            style: 'padding:1px 5px;font-size:10px',
             text: isOff ? `${fc.expected_hours}${t.hUnit}` : `~${fc.expected_hours}${t.hUnit}`,
           }),
         ]),
@@ -1741,16 +1913,15 @@
         if (slots[i]) cls = 'mcell off' + hrCls;
         else if (d.published) cls = 'mcell pub-on' + hrCls;
         const cell = el('div', { class: cls });
-        cell.addEventListener('mouseenter', (e) => {
-          showTooltip(e, `${fmtDateShort(d.date)} (${t.weekdays[d.weekday]}) · ${slotLbl}`, [
+        bindInspect(cell, () => ({
+          title: `${fmtDateShort(d.date)} (${t.weekdays[d.weekday]}) · ${slotLbl}`,
+          lines: [
             [t.ttStatus, slots[i] ? t.outageWord : (d.published ? t.powerWord : t.noGraphPublished)],
             [t.ttTotal, `${d.hours} ${t.hUnit} (${fmtSpans(d.spans)})`],
             [t.ttReg, `${d.regional_avg_hours} ${t.hUnit}`],
             [t.ttRevs, d.published ? String(d.revisions) : '—'],
-          ]);
-        });
-        cell.addEventListener('mousemove', moveTooltip);
-        cell.addEventListener('mouseleave', hideTooltip);
+          ],
+        }));
         cells.appendChild(cell);
       }
       if (d.is_today) {
@@ -1766,9 +1937,10 @@
       if (d.url) {
         hrsChildren.push(el('a', { href: d.url, target: '_blank', rel: 'noopener', title: 'PNG', text: '↗' }));
       }
+      const dateTxt = compact ? fmtDateCompact(d.date) : fmtDateShort(d.date);
       body.appendChild(el('div', { class: `matrix-row ${d.is_today ? 'is-today' : ''}` }, [
         el('div', { class: 'matrix-date' }, [
-          el('span', { text: d.is_today ? `${fmtDateShort(d.date)} ●` : fmtDateShort(d.date) }),
+          el('span', { text: d.is_today ? `${dateTxt}●` : dateTxt }),
           el('span', { class: `wd ${isWe ? 'we' : ''}`, text: t.weekdays[d.weekday] }),
         ]),
         cells,
@@ -1808,8 +1980,13 @@
       })),
     ];
 
-    const W = 1100, H = 250;
-    const pad = { top: 18, right: 18, bottom: 32, left: 40 };
+    const rectW = Math.round(container.clientWidth || (window.innerWidth - 48));
+    const compact = rectW < 560;
+    const W = compact ? Math.max(320, rectW) : Math.max(680, Math.min(1240, rectW));
+    const H = compact ? 215 : 250;
+    const pad = compact
+      ? { top: 14, right: 8, bottom: 28, left: 32 }
+      : { top: 18, right: 18, bottom: 32, left: 40 };
     const plotW = W - pad.left - pad.right;
     const plotH = H - pad.top - pad.bottom;
 
@@ -1927,50 +2104,63 @@
     }
 
     // X-axis labels
-    const labelEvery = Math.max(1, Math.ceil(n / 11));
+    const maxLabels = compact ? 5 : 11;
+    const labelEvery = Math.max(1, Math.ceil(n / maxLabels));
+    let lastLabelX = -999;
+    const minLabelGap = compact ? 50 : 62;
     items.forEach((it, idx) => {
-      if (idx % labelEvery === 0 || idx === splitIdx - 1 || idx === n - 1) {
+      const cx = xCenter(idx);
+      const isSpecial = idx === 0 || idx === splitIdx - 1 || idx === n - 1;
+      if ((idx % labelEvery === 0 || isSpecial) && cx - lastLabelX >= minLabelGap) {
+        lastLabelX = cx;
         const txt = svgEl('text', {
-          x: xCenter(idx), y: H - 10, 'text-anchor': 'middle', class: 'svg-axis-text',
+          x: cx, y: H - 9, 'text-anchor': idx === n - 1 ? 'end' : (idx === 0 ? 'start' : 'middle'),
+          class: 'svg-axis-text',
           fill: it.kind === 'forecast' ? '#a78bfa' : '#64748b',
         });
-        txt.textContent = fmtDateShort(it.date);
+        txt.textContent = compact ? fmtDateCompact(it.date) : fmtDateShort(it.date);
         svg.appendChild(txt);
       }
     });
 
-    // Invisible hover columns
+    // Hover & tap columns
     items.forEach((it, idx) => {
       const hit = svgEl('rect', {
         x: pad.left + idx * stepX, y: pad.top, width: stepX, height: plotH,
         fill: 'transparent', style: 'cursor:crosshair',
       });
-      hit.addEventListener('mouseenter', (e) => {
-        hit.setAttribute('fill', 'rgba(148, 163, 184, 0.08)');
-        const title = `${fmtDateShort(it.date)} (${t.weekdaysFull[it.weekday]})`;
-        if (it.kind === 'hist') {
-          showTooltip(e, title, [
-            [t.ttTotal, `${it.hours} ${t.hUnit}`],
-            [t.ttRoll, `${it.roll} ${t.hUnit}`],
-            [t.ttReg, `${it.reg} ${t.hUnit}`],
-            [t.ttRevs, it.published ? String(it.revs) : t.noGraphPublished],
-          ]);
-        } else if (it.kind === 'official') {
-          showTooltip(e, `${title} · ${t.officialBadge}`, [
-            [t.ttTotal, `${it.hours} ${t.hUnit}`],
-          ]);
-        } else {
-          showTooltip(e, `${title} · ${t.forecastBadge}`, [
-            [t.ttExpected, `~${it.hours} ${t.hUnit} (${it.low}–${it.high})`],
-            [t.ttDayProb, `${Math.round(it.prob * 100)}%`],
-          ]);
-        }
-      });
-      hit.addEventListener('mousemove', moveTooltip);
-      hit.addEventListener('mouseleave', () => {
-        hit.setAttribute('fill', 'transparent');
-        hideTooltip();
-      });
+      bindInspect(
+        hit,
+        () => {
+          const title = `${fmtDateShort(it.date)} (${t.weekdaysFull[it.weekday]})`;
+          if (it.kind === 'hist') {
+            return {
+              title,
+              lines: [
+                [t.ttTotal, `${it.hours} ${t.hUnit}`],
+                [t.ttRoll, `${it.roll} ${t.hUnit}`],
+                [t.ttReg, `${it.reg} ${t.hUnit}`],
+                [t.ttRevs, it.published ? String(it.revs) : t.noGraphPublished],
+              ],
+            };
+          }
+          if (it.kind === 'official') {
+            return {
+              title: `${title} · ${t.officialBadge}`,
+              lines: [[t.ttTotal, `${it.hours} ${t.hUnit}`]],
+            };
+          }
+          return {
+            title: `${title} · ${t.forecastBadge}`,
+            lines: [
+              [t.ttExpected, `~${it.hours} ${t.hUnit} (${it.low}–${it.high})`],
+              [t.ttDayProb, `${Math.round(it.prob * 100)}%`],
+            ],
+          };
+        },
+        () => hit.setAttribute('fill', 'rgba(148, 163, 184, 0.12)'),
+        () => hit.setAttribute('fill', 'transparent')
+      );
       svg.appendChild(hit);
     });
 
@@ -1983,8 +2173,13 @@
     container.replaceChildren();
     const slots = data.hourly_profile.slots;
 
-    const W = 640, H = 200;
-    const pad = { top: 14, right: 12, bottom: 26, left: 38 };
+    const rectW = Math.round(container.clientWidth || (window.innerWidth - 48));
+    const compact = rectW < 460;
+    const W = compact ? Math.max(310, rectW) : Math.max(460, Math.min(720, rectW));
+    const H = compact ? 185 : 200;
+    const pad = compact
+      ? { top: 12, right: 10, bottom: 26, left: 32 }
+      : { top: 14, right: 12, bottom: 26, left: 38 };
     const plotW = W - pad.left - pad.right;
     const plotH = H - pad.top - pad.bottom;
 
@@ -2020,32 +2215,34 @@
     const regD = slots.map((s, i) => `${i === 0 ? 'M' : 'L'}${xAt(i).toFixed(1)},${yAt(s.regional_pct).toFixed(1)}`).join(' ');
     svg.appendChild(svgEl('path', { d: regD, fill: 'none', stroke: '#38bdf8', 'stroke-width': 1.8 }));
 
-    // X ticks every 3 hours
-    for (let hr = 0; hr <= 24; hr += 3) {
+    // X ticks (every 6h on narrow screens, every 3h on desktop)
+    const hrStep = compact ? 6 : 3;
+    for (let hr = 0; hr <= 24; hr += hrStep) {
       const x = pad.left + (hr / 24) * plotW;
-      const lbl = svgEl('text', { x, y: H - 7, 'text-anchor': 'middle', class: 'svg-axis-text' });
+      const anchor = hr === 0 ? 'start' : (hr === 24 ? 'end' : 'middle');
+      const lbl = svgEl('text', { x, y: H - 7, 'text-anchor': anchor, class: 'svg-axis-text' });
       lbl.textContent = `${String(hr).padStart(2, '0')}:00`;
       svg.appendChild(lbl);
     }
 
-    // Hover targets
+    // Hover & tap targets
     slots.forEach((s, i) => {
       const hit = svgEl('rect', {
         x: pad.left + i * stepX, y: pad.top, width: stepX, height: plotH,
         fill: 'transparent', style: 'cursor:crosshair',
       });
-      hit.addEventListener('mouseenter', (e) => {
-        hit.setAttribute('fill', 'rgba(148,163,184,0.12)');
-        showTooltip(e, `${clock(i * 30)}–${clock((i + 1) * 30)}`, [
-          [`${t.legQueueProb} ${state.queue}`, `${s.weighted_pct}%`],
-          [t.legRegProb, `${s.regional_pct}%`],
-        ]);
-      });
-      hit.addEventListener('mousemove', moveTooltip);
-      hit.addEventListener('mouseleave', () => {
-        hit.setAttribute('fill', 'transparent');
-        hideTooltip();
-      });
+      bindInspect(
+        hit,
+        () => ({
+          title: `${clock(i * 30)}–${clock((i + 1) * 30)}`,
+          lines: [
+            [`${t.legQueueProb} ${state.queue}`, `${s.weighted_pct}%`],
+            [t.legRegProb, `${s.regional_pct}%`],
+          ],
+        }),
+        () => hit.setAttribute('fill', 'rgba(148,163,184,0.15)'),
+        () => hit.setAttribute('fill', 'transparent')
+      );
       svg.appendChild(hit);
     });
 
@@ -2215,17 +2412,18 @@
         spansCell.appendChild(el('span', { style: 'color:var(--muted-2)', text: t.noOutages }));
       }
 
+      const compact = isNarrow();
       tbody.appendChild(el('tr', {}, [
         el('td', { class: 'mono', style: 'white-space:nowrap' }, [
-          el('span', { text: `${d.date} ` }),
+          el('span', { text: `${compact ? fmtDateCompact(d.date) : d.date} ` }),
           el('span', { style: 'color:var(--muted)', text: t.weekdays[d.weekday] }),
         ]),
         spansCell,
-        el('td', { class: 'mono', style: `text-align:right;font-weight:${d.hours > 0 ? 700 : 400};color:${d.hours > 0 ? 'var(--text-bright)' : 'var(--muted-2)'}`, text: `${d.hours} ${t.hUnit}` }),
-        el('td', { class: 'mono', style: 'text-align:right;color:var(--muted)', text: `${d.regional_avg_hours} ${t.hUnit}` }),
-        el('td', { class: 'mono', style: 'text-align:right;color:var(--muted)', text: String(d.revisions) }),
-        el('td', { style: 'text-align:right' }, [
-          d.url ? el('a', { href: d.url, target: '_blank', rel: 'noopener', style: 'color:var(--cyan);text-decoration:none;font-size:11.5px', text: 'PNG ↗' }) : '',
+        el('td', { class: 'mono', style: `text-align:right;white-space:nowrap;font-weight:${d.hours > 0 ? 700 : 400};color:${d.hours > 0 ? 'var(--text-bright)' : 'var(--muted-2)'}`, text: `${d.hours} ${t.hUnit}` }),
+        el('td', { class: 'mono col-hide-sm', style: 'text-align:right;color:var(--muted)', text: `${d.regional_avg_hours} ${t.hUnit}` }),
+        el('td', { class: 'mono col-hide-sm', style: 'text-align:right;color:var(--muted)', text: String(d.revisions) }),
+        el('td', { style: 'text-align:right;white-space:nowrap' }, [
+          d.url ? el('a', { href: d.url, target: '_blank', rel: 'noopener', style: 'color:var(--cyan);text-decoration:none;font-size:11.5px', text: compact ? '↗' : 'PNG ↗' }) : '',
         ]),
       ]));
     }
@@ -2344,6 +2542,22 @@
       btn.disabled = false;
       $('tSyncBtn').textContent = tr().syncBtn;
     }
+  });
+
+  // Re-render responsive SVG charts & compact labels on viewport resize / rotation
+  let resizeTimer = null;
+  let lastWidth = window.innerWidth;
+  window.addEventListener('resize', () => {
+    if (window.innerWidth === lastWidth) return;
+    lastWidth = window.innerWidth;
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (!state.data) return;
+      renderMatrix(state.data);
+      renderDailyChart(state.data);
+      renderHourlyProfile(state.data);
+      renderLogTable(state.data);
+    }, 150);
   });
 
   // Initial load + periodic refresh every 5 min
